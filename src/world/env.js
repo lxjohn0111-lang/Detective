@@ -10,7 +10,7 @@ export function makeSky(scene, opts = {}) {
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { top: { value: top }, mid: { value: mid }, bot: { value: bot } },
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h > 0.15 ? mix(mid, top, smoothstep(0.15, 0.7, h)) : mix(bot, mid, smoothstep(-0.05, 0.15, h)); gl_FragColor = vec4(c, 1.0); #include <colorspace_fragment> }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h > 0.15 ? mix(mid, top, smoothstep(0.15, 0.7, h)) : mix(bot, mid, smoothstep(-0.05, 0.15, h)); gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}',
   });
   const sky = new THREE.Mesh(geo, mat);
   sky.renderOrder = -10;
@@ -85,12 +85,12 @@ export function grassTufts(count, area, avoid = () => false, col = '#6cc04a') {
   return inst;
 }
 export function mergeGeos(geos) {
-  let total = 0; for (const g of geos) total += g.attributes.position.count;
+  const flat = geos.map((g) => (g.index ? g.toNonIndexed() : g));
+  let total = 0; for (const g of flat) total += g.attributes.position.count;
   const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3);
-  const idx = [];
   let off = 0;
-  for (const g of geos) {
-    const ng = g.index ? g.toNonIndexed() : g;
+  for (const ng of flat) {
+    if (!ng.attributes.normal) ng.computeVertexNormals();
     pos.set(ng.attributes.position.array, off * 3);
     nor.set(ng.attributes.normal.array, off * 3);
     off += ng.attributes.position.count;

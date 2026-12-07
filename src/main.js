@@ -161,7 +161,8 @@ async function nextCase(o) {
   if (!o.skipLeave) await leaveCurrent();
   showLoading();
   let cs;
-  if (o.retry) cs = G.cs.tutorial ? tutorialCase() : generateCase(G.cs.n, { seed: G.cs.seed, daily: G.cs.daily, loc: G.cs.loc, killer: G.cs.killer, victim: G.cs.victim, weapon: G.cs.weapon, difficulty: G.cs.diff, nSuspects: G.cs.suspects.length });
+  if (o.cs) cs = o.cs;
+  else if (o.retry) cs = G.cs.tutorial ? tutorialCase() : generateCase(G.cs.n, { seed: G.cs.seed, daily: G.cs.daily, loc: G.cs.loc, killer: G.cs.killer, victim: G.cs.victim, weapon: G.cs.weapon, difficulty: G.cs.diff, nSuspects: G.cs.suspects.length });
   else if (o.daily) cs = generateCase(100 + (hashStr(todayKey()) % 900), { daily: true, seed: hashStr('daily' + todayKey()), busted: S.busted, difficulty: 3 });
   else cs = generateCase(S.caseN, { busted: S.busted });
   await loadCase(cs, (p, t) => setLoading(p, t));
@@ -274,4 +275,4 @@ boot().catch((e) => {
   console.error(e);
   setLoading(1, 'Oops! Something went wrong: ' + e.message);
 });
-window.__GP = { G, S, E, Crime, Court, Input, UI };
+window.__GP = { G, S, E, Crime, Court, Input, UI, nextCase, generateCase, useHint, pause };

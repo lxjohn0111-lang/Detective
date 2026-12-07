@@ -103,7 +103,7 @@ export const HUD = {
     hud.classList.remove('hidden');
     hud.dataset.mode = mode;
     const scene = mode === 'scene';
-    for (const id of ['#crosshair', '#h-ev', '#keys']) $(id, hud).classList.toggle('hidden', !scene);
+    for (const id of ['#crosshair', '#h-ev', '#keys']) $(id, hud).classList.toggle('hidden', !scene || (id === '#keys' && Input.touch));
     $('#mob', hud).classList.toggle('hidden', !(isTouch && scene));
     $('#court-btn', hud).classList.toggle('hidden', !scene || isTouch);
     $('#objective', hud).classList.toggle('hidden', mode === 'court');

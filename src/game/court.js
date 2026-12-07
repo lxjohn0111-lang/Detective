@@ -2,7 +2,7 @@
 // presents evidence, stares them down, and finally brings down the gavel.
 import * as THREE from 'three';
 import { E, setScene, tween, shake, gameWait } from '../engine/core.js';
-import { Input } from '../engine/input.js';
+import { Input, isTouch } from '../engine/input.js';
 import { buildCourtroom } from '../world/courtroom.js';
 import { makeViewmodel } from '../world/hands.js';
 import { makeRig } from '../charsdf/client.js';
@@ -97,7 +97,7 @@ export const Court = {
     await gameWait(2.2);
     await this.bringIn(G.cs.suspects[0]);
     this.busy = false;
-    if (G.cs.tutorial) tip('Ask questions with 1-3. Ask all three to unlock the STARE DOWN! Press E to present evidence.', 7000);
+    if (G.cs.tutorial) tip(isTouch ? 'Tap a question to ask it. Ask all three to unlock the STARE DOWN! Then pick the culprit in the Case File.' : 'Ask questions with 1-3. Ask all three to unlock the STARE DOWN! Press E to present evidence. Deliver the verdict in the Case File (TAB).', 8000);
     this.showOptions();
   },
   exit() {
