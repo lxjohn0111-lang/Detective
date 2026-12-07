@@ -5,6 +5,7 @@
   "description": "Guilty Paws: Crooked Cove - a first-person critter detective game for CrazyGames",
   "scripts": {
     "build": "node build.mjs",
+    "build:artifact": "node build.mjs --artifact",
     "watch": "node build.mjs --watch",
     "serve": "node tools/serve.mjs"
   },

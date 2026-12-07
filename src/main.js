@@ -223,6 +223,8 @@ function bindGlobal() {
     // browser ESC releases the pointer: show the pause menu (unless a UI already took over)
     setTimeout(() => { if (!anyModal() && E.mode === Crime && !Crime.exam && Input.wantLock && !busy) pause(); }, 60);
   });
+  let lockTipShown = false;
+  Input.on('lockfail', () => { if (lockTipShown || Input.touch) return; lockTipShown = true; setTimeout(() => { if (!anyModal()) tip('Hold the left mouse button and drag to look around. Click to inspect.', 6000); }, 400); });
   document.addEventListener('pointerdown', () => { initAudio(); resumePending(); }, { once: false });
   document.addEventListener('keydown', () => { initAudio(); resumePending(); });
   window.addEventListener('blur', () => { if (E.mode === Crime && !anyModal() && !busy && Input.locked) pause(); });

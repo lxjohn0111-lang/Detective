@@ -9,7 +9,9 @@ export const Input = {
   moveX: 0, moveY: 0, // joystick
   mouseX: 0, mouseY: 0, // screen px
   ndcX: 0, ndcY: 0,
-  locked: false, wantLock: false, dragLook: false,
+  locked: false, wantLock: false, dragLook: false, lockFails: 0,
+  // free look is active: pointer locked, or (if the browser refuses pointer lock) drag-to-look
+  get aiming() { return this.locked || (this.lockFails > 0 && this.wantLock && !this.touch); },
   sensitivity: 1, invertY: false,
   touch: isTouch,
   blocked: false, // UI open
@@ -33,14 +35,22 @@ export function initInput(cv) {
   window.addEventListener('blur', () => Input.keys.clear());
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
+  // Drag-to-look fallback when pointer lock is refused (sandboxed frames, some browsers).
+  let drag = null;
   canvas.addEventListener('mousedown', (e) => {
     if (Input.touch) return;
     if (Input.wantLock && !Input.locked && !Input.blocked) {
-      requestLock();
-      return;
+      if (Input.lockFails < 2) requestLock();
+      if (Input.lockFails === 0) return;
+      if (e.button === 0) { drag = { x: e.clientX, y: e.clientY, moved: 0 }; return; }
     }
     if (e.button === 2) Input.emit('rightclick');
     else Input.emit('click', e.clientX, e.clientY);
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (!drag || e.button !== 0) return;
+    const d = drag; drag = null;
+    if (d.moved < 6 && !Input.locked) Input.emit('click', e.clientX, e.clientY);
   });
   window.addEventListener('mousemove', (e) => {
     Input.mouseX = e.clientX; Input.mouseY = e.clientY;
@@ -49,6 +59,10 @@ export function initInput(cv) {
     if (Input.locked) {
       Input.lookDX += e.movementX * Input.sensitivity;
       Input.lookDY += e.movementY * Input.sensitivity * (Input.invertY ? -1 : 1);
+    } else if (drag && (e.buttons & 1) && !Input.blocked) {
+      drag.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
+      Input.lookDX += e.movementX * Input.sensitivity * 1.4;
+      Input.lookDY += e.movementY * Input.sensitivity * 1.4 * (Input.invertY ? -1 : 1);
     }
   });
   document.addEventListener('pointerlockchange', () => {
@@ -57,7 +71,7 @@ export function initInput(cv) {
     if (was && !Input.locked) Input.emit('unlock');
     if (Input.locked) Input.emit('lock');
   });
-  document.addEventListener('pointerlockerror', () => { Input.lockFailed = true; Input.emit('lockfail'); });
+  document.addEventListener('pointerlockerror', () => { Input.lockFails++; Input.emit('lockfail'); });
 
   // ---------------- touch ----------------
   const touches = new Map();
@@ -114,9 +128,9 @@ export function initInput(cv) {
 export function requestLock() {
   if (Input.touch || !canvas) return;
   try {
-    const p = canvas.requestPointerLock({ unadjustedMovement: false });
-    if (p && p.catch) p.catch(() => { Input.lockFailed = true; Input.emit('lockfail'); });
-  } catch (e) { Input.lockFailed = true; }
+    const p = canvas.requestPointerLock();
+    if (p && p.catch) p.catch(() => { Input.lockFails++; Input.emit('lockfail'); });
+  } catch (e) { Input.lockFails++; Input.emit('lockfail'); }
 }
 export function releaseLock() { if (document.pointerLockElement) document.exitPointerLock(); }
 

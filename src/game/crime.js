@@ -294,7 +294,7 @@ export const Crime = {
 
   use(touchPoint) {
     if (anyModal()) return;
-    if (!Input.touch && !Input.locked && Input.wantLock) { requestLock(); return; }
+    if (!Input.touch && !Input.aiming && Input.wantLock) { requestLock(); return; }
     const hit = touchPoint ? this.pick(Input.ndcX, Input.ndcY) : this.hover;
     if (!hit) return;
     const d = hit.data;
@@ -500,7 +500,7 @@ export const Crime = {
     this.scanUV(dt);
     // hover prompt
     if (!this.exam && !anyModal()) {
-      const hit = Input.touch ? this.pick(0, 0) : (Input.locked ? this.pick(0, 0) : null);
+      const hit = Input.touch || Input.aiming ? this.pick(0, 0) : null;
       this.hover = hit;
       if (hit) {
         const d = hit.data;
@@ -510,7 +510,7 @@ export const Crime = {
         HUD.prompt(txt);
       } else HUD.prompt(null);
       HUD.useBtn(!!hit);
-      if (this.tutStep === 1 && Input.locked) { this.tut(2); }
+      if (this.tutStep === 1 && Input.aiming) { this.tut(2); }
     }
     // tutorial: once prints found etc.
     if (this.tutStep === 7 && G.lab && Object.keys(G.lab).length) this.tut(8);
