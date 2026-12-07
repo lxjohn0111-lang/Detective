@@ -1,6 +1,6 @@
 // Guilty Paws — boot + game flow. Loads straight into Case #1 (no menus until the player leaves a case).
 import * as THREE from 'three';
-import { E, initEngine, setMode, setScene, wait } from './engine/core.js';
+import { E, initEngine, setMode, setScene, wait, disposeTree } from './engine/core.js';
 import { buildCourtroom } from './world/courtroom.js';
 import { Input, initInput, requestLock, releaseLock, isTouch } from './engine/input.js';
 import { CG } from './sdk.js';
@@ -83,6 +83,7 @@ async function goToCourt(fk, tk) {
   setLoading(0.1, 'Court is now in session...');
   await Court.build(G.cs, (p) => setLoading(0.1 + p * 0.9));
   disposeRigScene(Crime.scene);
+  if (Crime.vm) disposeTree(Crime.vm.root);
   Crime.dispose();
   hideLoading();
   E.mode = Court;
@@ -145,8 +146,8 @@ async function openBoard() {
 
 async function leaveCurrent() {
   if (E.mode && E.mode.exit) E.mode.exit();
-  if (E.mode === Court) { disposeRigScene(Court.scene); Court.dispose(); }
-  if (E.mode === Crime) { disposeRigScene(Crime.scene); Crime.dispose(); }
+  if (E.mode === Court) { disposeRigScene(Court.scene); if (Court.vm) disposeTree(Court.vm.root); Court.dispose(); }
+  if (E.mode === Crime) { disposeRigScene(Crime.scene); if (Crime.vm) disposeTree(Crime.vm.root); Crime.dispose(); }
   E.mode = null;
   // keep a pleasant backdrop behind menus
   backdrop();
@@ -268,7 +269,7 @@ function backdrop() {
 }
 function disposeRigScene(scene) {
   if (!scene) return;
-  scene.traverse((o) => { if (o.isSkinnedMesh) o.geometry.dispose(); if (o.userData && o.userData.disposable) { o.geometry && o.geometry.dispose(); o.material && o.material.dispose && o.material.dispose(); } });
+  disposeTree(scene);
 }
 
 boot().catch((e) => {

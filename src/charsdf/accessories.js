@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const matCache = new Map();
 export function mat(col, rough = 0.6, metal = 0, extra = {}) {
   const key = col + '|' + rough + '|' + metal + JSON.stringify(extra);
-  if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: rough, metalness: metal, ...extra }));
+  if (!matCache.has(key)) { const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: rough, metalness: metal, ...extra }); m.userData.shared = true; matCache.set(key, m); }
   return matCache.get(key);
 }
 const GOLD = () => mat('#f0c548', 0.22, 1);

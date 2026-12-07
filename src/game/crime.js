@@ -195,7 +195,7 @@ export const Crime = {
     else if (ev.type === 'fiber') m = P.threadMesh(colorOf(ev.data.col));
     else if (ev.type === 'snack') m = P.crumbs(/wrapper/i.test(ev.name) ? '#e8b048' : '#d8a060');
     else if (ev.type === 'item') m = itemMesh(ev.data.item);
-    else if (ev.type === 'doc') m = P.paperMesh(T.paperTex(ev.data.kind === 'receipt' ? 'receipt' : 'letter', ev.data.lines.slice(0, 4), ev.id + this.scene.uuid), 0.18, 0.23);
+    else if (ev.type === 'doc') m = P.paperMesh(T.paperTex(ev.data.kind === 'receipt' ? 'receipt' : 'letter', ev.data.lines.slice(0, 4), ev.id, true), 0.18, 0.23);
     else m = P.grp(P.sph(0.04, '#fff'));
     m.scale.multiplyScalar(ev.type === 'doc' ? 1 : 1.6);
     const g = new THREE.Group(); g.add(m);

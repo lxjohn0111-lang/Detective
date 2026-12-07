@@ -6,7 +6,7 @@ import * as T from './textures.js';
 const mats = new Map();
 export function M(col, rough = 0.7, metal = 0, extra = null) {
   const key = col + rough + metal + (extra ? JSON.stringify(Object.keys(extra)) + (extra.map ? extra.map.uuid : '') : '');
-  if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: rough, metalness: metal, ...(extra || {}) }));
+  if (!mats.has(key)) { const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: rough, metalness: metal, ...(extra || {}) }); m.userData.shared = true; mats.set(key, m); }
   return mats.get(key);
 }
 export function TM(tex, rough = 0.8, color = '#ffffff', repeat) {
@@ -14,7 +14,7 @@ export function TM(tex, rough = 0.8, color = '#ffffff', repeat) {
   return new THREE.MeshStandardMaterial({ map: tex, roughness: rough, color: new THREE.Color(color) });
 }
 const geoCache = new Map();
-function G(key, make) { if (!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); }
+function G(key, make) { if (!geoCache.has(key)) { const g = make(); g.userData.shared = true; geoCache.set(key, g); } return geoCache.get(key); }
 
 export function mesh(geo, mat, opts = {}) {
   const m = new THREE.Mesh(geo, mat);

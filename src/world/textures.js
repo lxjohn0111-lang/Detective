@@ -5,7 +5,7 @@ const cache = new Map();
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 export function canvasTex(key, w, h, draw, opts = {}) {
-  if (cache.has(key)) return cache.get(key);
+  if (!opts.noCache && cache.has(key)) return cache.get(key);
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const x = c.getContext('2d');
@@ -15,7 +15,7 @@ export function canvasTex(key, w, h, draw, opts = {}) {
   t.anisotropy = 4;
   if (opts.repeat !== false) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
   t.userData.canvas = c;
-  cache.set(key, t);
+  if (!opts.noCache) { t.userData.shared = true; cache.set(key, t); }
   return t;
 }
 
@@ -114,14 +114,14 @@ export function brickTex(key = 'brick', base = '#c8664a') {
     }
   });
 }
-export function paperTex(kind, lines = [], key) {
+export function paperTex(kind, lines = [], key, noCache = false) {
   return canvasTex('paper' + (key || kind + lines.join('|')), 256, 320, (x, w, h) => {
     x.fillStyle = kind === 'receipt' ? '#fbfbf5' : kind === 'photo' ? '#f4f4f4' : '#f8f1dc'; x.fillRect(0, 0, w, h);
     if (kind === 'letter') { x.strokeStyle = '#c9d8ee'; for (let y = 40; y < h; y += 22) { x.beginPath(); x.moveTo(10, y); x.lineTo(w - 10, y); x.stroke(); } }
     if (kind === 'photo') { x.fillStyle = '#3a4a5a'; x.fillRect(16, 16, w - 32, h - 90); x.fillStyle = '#6a7a8a'; x.beginPath(); x.ellipse(w / 2, h / 2 - 30, 45, 70, 0, 0, Math.PI * 2); x.fill(); }
     x.fillStyle = '#2a2430'; x.font = (kind === 'receipt' ? '18px monospace' : 'bold 20px Georgia');
     lines.forEach((l, i) => x.fillText(l, 18, (kind === 'photo' ? h - 60 : 40) + i * 24, w - 30));
-  }, { repeat: false });
+  }, { repeat: false, noCache });
 }
 
 // fingerprint whorl (alpha mask, white)

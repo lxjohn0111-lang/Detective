@@ -37,6 +37,7 @@ const BLUSH_MAT = new THREE.MeshBasicMaterial({ color: 0xff6f8f, transparent: tr
 const SPHERE = new THREE.SphereGeometry(1, 24, 16);
 const HEMI = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
 const SMALL_SPHERE = new THREE.SphereGeometry(1, 10, 8);
+for (const r of [EYE_MAT, WHITE_MAT, SCLERA_MAT, MOUTH_MAT, TONGUE_MAT, LINE_MAT, GOLD_MAT, SWEAT_MAT, SPHERE, HEMI, SMALL_SPHERE]) r.userData.shared = true;
 
 function frameFromNormal(n, up = new THREE.Vector3(0, 1, 0)) {
   const z = new THREE.Vector3(...n).normalize();

@@ -79,13 +79,20 @@ export function setScene(scene) {
 export function shake(a = 1) { E.shake = Math.max(E.shake, a); }
 
 // dispose a whole scene graph (geometries/materials that are not shared caches)
+// (shared/cached resources are flagged with userData.shared and kept)
 export function disposeTree(obj) {
+  if (!obj) return;
+  const mats = new Set(), geos = new Set();
   obj.traverse((o) => {
-    if (o.isMesh && o.userData.disposable) {
-      o.geometry?.dispose();
-      if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose()); else o.material?.dispose();
-    }
+    if (o.geometry && !o.geometry.userData.shared) geos.add(o.geometry);
+    if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (!m.userData.shared) mats.add(m);
   });
+  for (const g of geos) g.dispose();
+  for (const m of mats) {
+    for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) { const t = m[k]; if (t && t.isTexture && !t.userData.shared) t.dispose(); }
+    if (m.uniforms && m.uniforms.map && m.uniforms.map.value && !m.uniforms.map.value.userData.shared) m.uniforms.map.value.dispose();
+    m.dispose();
+  }
 }
 
 // render an object to an offscreen image (portraits / evidence thumbnails)

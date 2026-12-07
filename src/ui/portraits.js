@@ -1,6 +1,6 @@
 // Offscreen-rendered mugshots, evidence thumbnails and lab record cards.
 import * as THREE from 'three';
-import { snapshot } from '../engine/core.js';
+import { snapshot, disposeTree } from '../engine/core.js';
 import { makeRig } from '../charsdf/client.js';
 import * as T from '../world/textures.js';
 import * as P from '../world/props.js';
@@ -49,7 +49,7 @@ export async function portrait(id, opts = {}) {
   pcam.aspect = W / H; pcam.updateProjectionMatrix();
   const shot = snapshot(pscene, pcam, W, H);
   pscene.remove(rig.root);
-  rig.mesh.geometry.dispose();
+  disposeTree(rig.root);
   const { c, x } = mugBg(W, H, opts.plain);
   x.drawImage(shot, 0, 0);
   if (!opts.plain) {
@@ -77,6 +77,7 @@ function thumb3D(obj, bg = 'dark') {
   tcam.lookAt(c);
   const shot = snapshot(tscene, tcam, 192, 192);
   tscene.remove(obj);
+  disposeTree(obj);
   const cv = document.createElement('canvas'); cv.width = 192; cv.height = 192;
   const x = cv.getContext('2d');
   const g = x.createRadialGradient(96, 96, 10, 96, 96, 130); g.addColorStop(0, '#34465f'); g.addColorStop(1, '#121924');

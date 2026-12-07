@@ -5,7 +5,7 @@ import { ROSTER, SUSPECTS } from '../charsdf/species.js';
 import { byId } from '../game/casegen.js';
 import { LOCATIONS } from '../world/locations.js';
 import { portrait, cachedPortrait } from './portraits.js';
-import { sfx, setVolumes } from '../audio/audio.js';
+import { sfx, setVolumes, setAdMute } from '../audio/audio.js';
 import { Input } from '../engine/input.js';
 import { setQuality } from '../engine/core.js';
 import { CG } from '../sdk.js';
@@ -52,7 +52,8 @@ export function showResults(r) {
     const db = $('#dbl', el);
     if (db) db.onclick = async () => {
       db.disabled = true;
-      const ok = await CG.requestAd('rewarded');
+      const ok = await CG.requestAd('rewarded', { started: () => setAdMute(true), finished: () => setAdMute(false) });
+      setAdMute(false);
       if (ok) { S.clams += r.clams; save(); db.textContent = '✔ Clams doubled!'; $('#rc', el).textContent = '+' + r.clams * 2; sfx.coin(); }
       else { db.textContent = 'No ad available'; }
     };

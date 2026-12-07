@@ -156,6 +156,7 @@ export function makeViewmodel() {
       if (canvasOrTex) {
         const tex = canvasOrTex.isTexture ? canvasOrTex : new THREE.CanvasTexture(canvasOrTex);
         tex.colorSpace = THREE.SRGBColorSpace;
+        if (cardMat.map && cardMat.map !== tex && !cardMat.map.userData.shared) cardMat.map.dispose();
         cardMat.map = tex; cardMat.needsUpdate = true;
       }
       this.show = on;
