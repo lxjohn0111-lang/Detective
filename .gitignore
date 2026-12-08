@@ -3,3 +3,4 @@ node_modules/
 *.log
 dist/dev/
 dist-artifact/
+dist-crazygames/

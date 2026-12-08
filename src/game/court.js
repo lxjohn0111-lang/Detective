@@ -63,7 +63,7 @@ export const Court = {
     this.vm.setTool('gavel');
     this.vm.setSleeve(S.robe); this.vm.setGavelSkin(S.gavel);
     this.look = { x: 0, y: 0 };
-    this.baseFov = E.camera.aspect < 1 ? 72 : 52;
+    this.baseFov = E.camera.aspect < 1 ? 64 : 52;
     this.fov = this.baseFov;
     this.current = null;
     this.busy = false;
@@ -120,9 +120,14 @@ export const Court = {
   },
 
   // ------------------------------------------------------------------ camera
+  resize(w, h) {
+    this.baseFov = h > w ? 64 : 52;
+    this.fov = this.baseFov - (this.zoomIn || 0) * 22;
+  },
   placeCamera(k = 0.1) {
     const C = this.C;
-    const tgt = C.standPos.clone().add(new THREE.Vector3(0, 1.05, 0));
+    // on tall screens aim a little lower so the defendant sits above the question panel
+    const tgt = C.standPos.clone().add(new THREE.Vector3(0, E.camera.aspect < 1 ? 0.8 : 1.05, 0));
     if (this.focus) tgt.copy(this.focus);
     E.camera.position.copy(C.judgeCam);
     if (this.zoomIn) E.camera.position.lerp(tgt, this.zoomIn * 0.35);

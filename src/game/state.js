@@ -53,6 +53,7 @@ function flush() {
   try { CG.setItem(KEY, JSON.stringify(S)); } catch (e) { }
 }
 window.addEventListener('beforeunload', flush);
+window.addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
 export function rankFor(xp) {

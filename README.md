@@ -57,19 +57,24 @@ npm run serve        # serves dist/ on http://localhost:8080
 ```
 
 `dist/` is the complete game: `index.html`, `game.js` and `charworker.js` (the character
-generator runs in Web Workers). It has no other assets: textures, models, music and voices are
+generator runs in Web Workers; the single-file CrazyGames build inlines the worker and falls back to
+the main thread if workers are blocked). It has no other assets: textures, models, music and voices are
 all generated at runtime.
 
 ## Uploading to CrazyGames
 
-1. `npm run build`
-2. Zip the **contents** of `dist/` (so `index.html` is at the root of the zip).
-3. Upload the zip in the CrazyGames developer portal as an HTML5 game.
+Everything for the developer portal is in [`crazygames-upload/`](crazygames-upload/README.md): the game
+zip (a single self-contained `index.html`, no asset files), the landscape (1920×1080) and portrait
+(1080×1920) gameplay videos, and the description and controls texts.
+
+```bash
+npm run build:crazygames   # rebuilds crazygames-upload/guilty-paws-crazygames.zip
+```
 
 ### SDK integration (`src/sdk.js`)
 
 - `index.html` loads `https://sdk.crazygames.com/crazygames-sdk-v3.js`; the game calls
-  `await CrazyGames.SDK.init()` before anything else (with a timeout, so it also runs locally).
+  `await CrazyGames.SDK.init()` before loading the save (without the SDK script, e.g. locally, it starts at once).
 - `SDK.game.loadingStart()` / `loadingStop()` around the first load.
 - `SDK.game.gameplayStart()` when a case starts or resumes; `gameplayStop()` on pause, on the
   results screen and in menus.
@@ -77,7 +82,8 @@ all generated at runtime.
 - `SDK.ad.requestAd('midgame')` between cases; `SDK.ad.requestAd('rewarded')` for hints and for
   doubling clams. Game audio is muted while an ad plays, and the SDK's `muteAudio` setting is
   respected.
-- `SDK.data.getItem` / `setItem` for the save game (falls back to `localStorage` off-platform).
+- The save game goes through the data module: `SDK.data.getItem` / `setItem` on CrazyGames (read after
+  `SDK.init()`, never mixed with `localStorage`); `localStorage` is only used off-platform.
 
 Without the SDK (for example on localhost), ads are skipped and rewarded ads are simulated so
 every flow can be tested.
@@ -93,7 +99,7 @@ src/world/             crime scenes, courtroom, props, procedural textures, UV l
 src/game/              case generator, crime-scene mode, court mode, session + save state
 src/ui/                HUD, case file + lab, results / board / gallery / shop / settings, portraits, CSS
 src/audio/             procedural music, SFX and voices
-tools/                 dev server and headless play-test scripts
+tools/                 dev server, headless play-test, SDK data-module test (cgtest.cjs) and video capture
 ```
 
 The automated play-test (`node tools/playtest.cjs <outDir>` with `npm run serve` running) drives a

@@ -26,8 +26,9 @@ async function boot() {
   initUI();
   showLoading();
   setLoading(0.05, 'Waking up the judge...');
-  // CrazyGames SDK (never block boot for long)
-  await Promise.race([CG.init(), wait(4000)]);
+  // CrazyGames SDK: the save lives in its data module, so wait for init before loading progress.
+  // Off-platform (no SDK script) this resolves at once; a hung init can't block the game forever.
+  await Promise.race([CG.init(), wait(window.CrazyGames && window.CrazyGames.SDK ? 15000 : 0)]);
   CG.loadingStart();
   loadSave();
   applySettings();

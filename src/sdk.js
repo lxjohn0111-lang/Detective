@@ -2,8 +2,9 @@
 // API verified against the published v3 integration surface:
 //   SDK.init(), SDK.environment, SDK.game.loadingStart/loadingStop/gameplayStart/gameplayStop/happytime,
 //   SDK.game.settings + addSettingsChangeListener, SDK.ad.requestAd(type, callbacks),
-//   SDK.data.getItem/setItem/removeItem.
-const state = { sdk: null, ready: false, env: 'disabled', gameplay: false, adPlaying: false, lastMidgame: 0, muteListeners: new Set(), muted: false };
+//   SDK.data.getItem/setItem/removeItem (synchronous, localStorage-like; available after SDK.init()).
+const memStore = new Map(); // last resort when localStorage is blocked (e.g. sandboxed iframes)
+const state = { store: null, sdk: null, ready: false, env: 'disabled', gameplay: false, adPlaying: false, lastMidgame: 0, muteListeners: new Set(), muted: false };
 
 export const CG = {
   get env() { return state.env; },
@@ -77,13 +78,30 @@ export const CG = {
     });
   },
 
-  // ---- persistence (SDK data module when on CrazyGames, else localStorage) ----
+  // ---- persistence ----
+  // On CrazyGames every save goes through the SDK data module (SDK.data.getItem/setItem), which keeps
+  // progress on the player's CrazyGames account (and for guests on that device). localStorage is only
+  // used when the game runs outside CrazyGames. The backend is chosen once, on first use after
+  // SDK.init(), so a session never mixes the two.
+  get storage() {
+    if (!state.store) state.store = this.available && state.sdk.data && typeof state.sdk.data.getItem === 'function' ? 'crazygames' : 'local';
+    return state.store;
+  },
   getItem(k) {
-    try { if (this.available && state.sdk.data) { const v = state.sdk.data.getItem(k); if (v !== null && v !== undefined) return v; } } catch (e) { }
-    try { return localStorage.getItem(k); } catch (e) { return null; }
+    if (this.storage === 'crazygames') {
+      try { const v = state.sdk.data.getItem(k); return v === undefined ? null : v; } catch (e) { console.warn('[CG] data.getItem failed', e); return null; }
+    }
+    try { return localStorage.getItem(k); } catch (e) { return memStore.has(k) ? memStore.get(k) : null; }
   },
   setItem(k, v) {
-    try { if (this.available && state.sdk.data) state.sdk.data.setItem(k, v); } catch (e) { }
-    try { localStorage.setItem(k, v); } catch (e) { }
+    if (this.storage === 'crazygames') {
+      try { state.sdk.data.setItem(k, v); } catch (e) { console.warn('[CG] data.setItem failed', e); }
+      return;
+    }
+    try { localStorage.setItem(k, v); } catch (e) { memStore.set(k, v); }
+  },
+  removeItem(k) {
+    if (this.storage === 'crazygames') { try { state.sdk.data.removeItem(k); } catch (e) { } return; }
+    try { localStorage.removeItem(k); } catch (e) { memStore.delete(k); }
   },
 };

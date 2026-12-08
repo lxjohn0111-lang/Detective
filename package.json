@@ -7,7 +7,8 @@
     "build": "node build.mjs",
     "build:artifact": "node build.mjs --artifact",
     "watch": "node build.mjs --watch",
-    "serve": "node tools/serve.mjs"
+    "serve": "node tools/serve.mjs",
+    "build:crazygames": "node build.mjs --crazygames"
   },
   "dependencies": {
     "three": "0.170.0"

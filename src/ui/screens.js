@@ -181,7 +181,7 @@ export function showSettings() {
   $('#ok', el).onclick = close;
   $('#reset', el).onclick = async () => {
     const { confirmBox } = await import('./ui.js');
-    if (await confirmBox('Reset progress?', 'All cases, clams, gadgets and your Rogues\' Gallery will be wiped.', 'Reset')) { resetSave(); location.reload(); }
+    if (await confirmBox('Reset progress?', 'All cases, clams, gadgets and your Rogues\' Gallery will be wiped.', 'Reset')) { resetSave(); setTimeout(() => location.reload(), 600); }
   };
 }
 
