@@ -244,8 +244,8 @@ function cooler(col = '#3f8ad8') {
 }
 function towel(c1, c2) {
   const tex = T.canvasTex('towel' + c1 + c2, 64, 128, (x, W, H) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? c1 : c2; x.fillRect(0, i * H / 8, W, H / 8); } }, { repeat: false });
-  const p = P.plane(0.8, 1.6, TM(tex, 0.95)); p.rotation.x = -Math.PI / 2; p.position.y = 0.01;
-  return grp(p);
+  const p = P.plane(0.8, 1.6, TM(tex, 0.95)); p.rotation.x = -Math.PI / 2; p.position.y = 0.012;
+  return grp(P.floorOverlay(p));
 }
 function picnicTable() {
   const g = grp(at(box(1.8, 0.07, 0.8, '#a8703f', 0.02), 0, 0.75, 0));
@@ -522,7 +522,7 @@ const BUILDERS = {
     const ground = ENV.grassGround(70); L.group.add(ground); L.floor = ground;
     L.group.add(ENV.grassTufts(900, [24, 24], (x, z) => Math.hypot(x, z) < 2.4 || (Math.abs(x) < 1.1 && z > 1)));
     // dirt path
-    const path = P.plane(2.2, 14, TM(T.sandTex(), 1, '#c8a070', [1, 6])); path.rotation.x = -Math.PI / 2; path.position.set(0, 0.008, 5); L.group.add(path);
+    const path = P.plane(2.2, 14, TM(T.sandTex(), 1, '#c8a070', [1, 6])); path.rotation.x = -Math.PI / 2; path.position.set(0, 0.01, 5); L.group.add(P.floorOverlay(path));
     ENV.sceneryRing(L.group, { r0: 10, r1: 24, n: 44 });
     for (const [x, z] of [[-6, -5], [6.5, -4.5], [-7, 1], [7.2, 2]]) put(L, P.pineTree(3.6 + Math.random()), x, z, 0, 0.5, 0.5);
     const cf = P.campfire(); put(L, cf, 0.2, 0.2, 0, 0.55, 0.55);

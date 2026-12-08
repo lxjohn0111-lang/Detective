@@ -122,6 +122,14 @@ export function armchair(col = '#7a3a2a') {
   g.add(c); g.userData.cushion = c;
   return g;
 }
+// flat overlays lying on a floor (rugs, carpets, towels, paths): pull them towards the camera in the
+// depth test so they never z-fight with the floor, even on GPUs with a 16-bit depth buffer
+export function floorOverlay(m) {
+  const mats = Array.isArray(m.material) ? m.material : [m.material];
+  for (const mt of mats) { mt.polygonOffset = true; mt.polygonOffsetFactor = -2; mt.polygonOffsetUnits = -2; }
+  m.renderOrder = 1;
+  return m;
+}
 export function rug(w, d, col = '#c0504d', col2 = '#f2d36b') {
   const tex = T.canvasTex('rug' + col + col2, 256, 256, (x, W, H) => {
     x.fillStyle = col; x.fillRect(0, 0, W, H);
@@ -131,8 +139,8 @@ export function rug(w, d, col = '#c0504d', col2 = '#f2d36b') {
     x.globalAlpha = 1;
   }, { repeat: false });
   const p = plane(w, d, TM(tex, 0.95));
-  p.rotation.x = -Math.PI / 2; p.position.y = 0.012;
-  return p;
+  p.rotation.x = -Math.PI / 2; p.position.y = 0.015;
+  return floorOverlay(p);
 }
 export function lamp(col = '#ffd27a') {
   const g = grp(at(cyl(0.18, 0.2, 0.03, '#3a3a3a'), 0, 0.015, 0), at(cyl(0.025, 0.025, 1.5, '#3a3a3a', 8), 0, 0.75, 0));

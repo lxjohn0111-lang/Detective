@@ -91,7 +91,7 @@ export function buildCourtroom() {
   floor.rotation.x = -Math.PI / 2; floor.position.z = 0.5; g.add(floor);
   // carpet aisle
   const carpet = P.plane(2.2, 7, TM(T.carpetTex('#7a1f2b', 'courtcarpet'), 0.95, '#ffffff', [1, 3]));
-  carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.006, 4.8); g.add(carpet);
+  carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.01, 4.8); g.add(P.floorOverlay(carpet));
   // walls
   const panel = TM(T.wallpaperTex('#f3e6cc', '#8a5a32', 'panel', 'courtwall'), 0.85, '#ffffff', [W / 3, 1]);
   const mkWall = (len, x, z, ry) => {
