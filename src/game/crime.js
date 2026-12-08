@@ -483,6 +483,7 @@ export const Crime = {
       while (o) { if (o.userData.inter) { d = o.userData.inter; break; } if (o.userData.searchable) { const s = o.userData.searchable; d = { kind: 'search', s, prompt: 'Search ' + s.name }; break; } o = o.parent; }
       if (d) {
         if (d.examOnly && !exam) continue;
+        if (exam && d.kind === 'victim') continue; // the body's hit box must not cover the bump
         let root = h.object; while (root.parent && !this.inter.includes(root)) root = root.parent;
         return { data: d, obj: this.inter.includes(root) ? root : h.object, point: h.point };
       }
