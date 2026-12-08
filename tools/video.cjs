@@ -85,7 +85,7 @@ fs.mkdirSync(out, { recursive: true });
     const t0 = Date.now();
     await p.clock.runFor(1000 / FPS);
     await p.evaluate(() => { const q = window.__q; window.__q = []; const t = performance.now(); for (const f of q) f(t); });
-    if (shoot && (!preview || n % 10 === 0)) await p.screenshot({ path: path.join(out, `f${String(n).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 94 });
+    if (shoot && (!preview || n % 10 === 0)) await p.screenshot({ path: path.join(out, `f${String(n).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 94, timeout: 180000 });
     if (shoot) n++;
     // CSS animations run on the real clock: slow them to match the stepped game clock
     realMs = realMs * 0.8 + (Date.now() - t0) * 0.2;
