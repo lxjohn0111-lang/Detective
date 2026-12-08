@@ -3,18 +3,19 @@ Controls
 Desktop (keyboard and mouse):
 - WASD / arrow keys: walk (hold Shift to run)
 - Mouse: look around (click the game first; if the mouse can't be captured, hold the left button and drag)
-- Left click or E: inspect, search, pick up evidence, examine the victim
+- Left click or E: search, pick up clues, examine the victim
 - F or right click: UV lamp on / off
-- TAB: open / close the case file (Q / E switch tabs)
-- F in the LAB tab: run a lab match
-- C: head to court
-- In court: 1, 2, 3 ask questions, E present evidence, 4 Stare Down, N next defendant
-- G in the VERDICT tab of the case file: deliver your GUILTY verdict
-- H: hint (watch an ad)
+- TAB: case file (clues, suspects, lab)
+- F in the lab: run a match
+- C: go to court
+- In court: 1, 2, 3 ask questions, E show evidence, 4 stare down, N next suspect, G GUILTY!
+- H: hint
 - P or Esc: pause
 
 Mobile (touch):
 - Drag on the left side of the screen: walk
-- Drag on the right side: look around; tap to inspect
-- Buttons: 🔦 UV lamp, ✋ use / inspect, 📁 case file, ⚖️ go to court, 💡 hint, ⏸ pause
-- In court: tap a question, then deliver your verdict in the case file
+- Drag on the right side: look around; tap to search or pick up
+- Buttons: 🔦 UV lamp, ✋ use, 📁 case file, ⚖️ go to court, 💡 hint, ⏸ pause
+- In court: tap a question, then tap 🔨 GUILTY!
+
+The goal at the top of the screen always shows what to do next.

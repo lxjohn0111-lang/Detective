@@ -7,12 +7,12 @@ import { CG } from './sdk.js';
 import { initAudio, playMusic, sfx, setAdMute, resumePending } from './audio/audio.js';
 import { S, loadSave, save, todayKey } from './game/state.js';
 import { G, resetSession, found, foundKey, totalKey } from './game/session.js';
-import { generateCase, tutorialCase, byId } from './game/casegen.js';
+import { generateCase, tutorialCase, byId, first } from './game/casegen.js';
 import { hashStr } from './game/rng.js';
 import { Crime } from './game/crime.js';
 import { Court } from './game/court.js';
 import { prefetch } from './charsdf/client.js';
-import { initUI, UI, showLoading, setLoading, hideLoading, caseIntro, fade, toast, confirmBox, anyModal, tip } from './ui/ui.js';
+import { initUI, UI, showLoading, setLoading, hideLoading, caseIntro, fade, toast, confirmBox, anyModal, tip, esc } from './ui/ui.js';
 import { toggleCaseFile, caseFileOpen, closeCaseFile, refreshCaseFile } from './ui/casefile.js';
 import { showResults, showBoard, showPause, applySettings } from './ui/screens.js';
 import { portrait } from './ui/portraits.js';
@@ -67,13 +67,13 @@ async function startCase() {
   Input.wantLock = true;
   requestLock();
   CG.gameplayStart();
-  if (G.cs.tutorial) tip(isTouch ? 'Drag the left side to walk, the right side to look. Find clues around the victim!' : 'Move with WASD, look with the mouse. Find clues around the victim!', 6000);
+  if (G.cs.tutorial) Crime.showControls();
 }
 
 async function goToCourt(fk, tk) {
   if (busy) return;
   if (fk < tk) {
-    const ok = await confirmBox('Head to court?', `You found <b>${fk}/${tk}</b> key clues. The trial starts now — you can't come back to the scene!`, 'To court! ⚖️', 'Keep searching');
+    const ok = await confirmBox('⚖️ Go to court?', `🐾 ${fk}/${tk}`, 'Go!', 'Not yet');
     if (!ok) return;
   }
   busy = true;
@@ -118,8 +118,7 @@ async function deliverVerdict(sid) {
   save(true);
   const res = await showResults({
     win, n: cs.n, stars, clams, xp, xpBefore, xpAfter: S.xp,
-    sub: win ? `${byId(cs.killer).name} is going to the slammer!` : `You convicted ${byId(sid).name}, but the real culprit was ${byId(cs.killer).name}.`,
-    checks: [[win, 'Correct verdict'], [fk / tk >= 0.8, `Found 80% of key clues (${fk}/${tk})`], [G.hints === 0, 'Solved without hints']],
+    checks: [[win, '⚖️'], [fk / tk >= 0.8, '🐾'], [G.hints === 0, '💡']],
     culprit: cs.killer, culpritImg: G.portraits[cs.killer],
   });
   busy = false;
@@ -179,27 +178,27 @@ async function useHint() {
   if (busy || anyModal()) return;
   const free = G.hints === 0 && G.cs.tutorial;
   if (!free) {
-    const ok = await confirmBox('Need a hint? 💡', `Watch a short ad and the victim's ghost will ${G.phase === 'court' ? 'clear one innocent suspect' : 'point you to a missing clue'}. (Using hints costs the ⭐ "no hints" star.)`, '📺 Watch ad', 'No thanks');
+    const ok = await confirmBox('💡 Hint?', '', '📺 Watch ad', 'No');
     if (!ok) return;
     const got = await CG.requestAd('rewarded', { started: () => setAdMute(true), finished: () => setAdMute(false) });
     setAdMute(false);
-    if (!got) { toast('No ad available right now — try again soon!', null, 'HINT', 2200); return; }
+    if (!got) { toast('📺 ✖ Try later', null, '', 1800); return; }
   }
   G.hints++;
   if (G.phase === 'court') {
     const cs = G.cs;
     const inn = cs.suspects.filter((s) => s !== cs.killer && G.notes[s] !== 'clear');
-    if (!inn.length) { toast('Everyone else is already cleared!', null, 'HINT'); return; }
+    if (!inn.length) { toast('👻 🤷', null, ''); return; }
     const sid = inn[Math.floor(Math.random() * inn.length)];
     G.notes[sid] = 'clear';
-    toast(`${byId(sid).name} has a rock-solid alibi. CLEARED!`, G.portraits[sid], '👻 GHOST HINT', 3500);
+    toast(`${esc(first(byId(sid)))} ✔ Innocent`, G.portraits[sid], '👻', 3000);
     sfx.ghost();
     refreshCaseFile();
   } else {
     const rest = G.cs.evidence.filter((e) => !e.found && e.key);
     const order = rest.sort((a, b) => (b.uv ? 1 : 0) - (a.uv ? 1 : 0));
-    for (const ev of order) if (Crime.showBeacon(ev)) { toast(`Look for the golden light! (${ev.uv ? 'use your UV lamp there' : 'search there'})`, null, '👻 GHOST HINT', 3500); sfx.ghost(); requestLock(); return; }
-    toast('The ghost shrugs. Check the victim and searchable furniture!', null, '👻 GHOST HINT');
+    for (const ev of order) if (Crime.showBeacon(ev)) { toast(`👻 Follow the light!${ev.uv ? ' 🔦' : ''}`, null, '', 3000); sfx.ghost(); requestLock(); return; }
+    toast('👻 🤷', null, '');
   }
 }
 
@@ -210,7 +209,7 @@ function bindGlobal() {
   UI.onPause = () => pause();
   UI.onVerdict = (sid) => deliverVerdict(sid);
   UI.onCaseFileClosed = () => {};
-  UI.onLab = () => { if (Crime.tutStep === 7) Crime.tut(8); };
+  UI.onLab = () => { if (Crime.tutStep === 7) Crime.tut(8); if (E.mode === Crime) Crime.updateCounter(); };
   Crime.onCourt = goToCourt;
   Input.on('key', (code) => {
     if (code === 'Tab') {
@@ -225,7 +224,7 @@ function bindGlobal() {
     setTimeout(() => { if (!anyModal() && E.mode === Crime && !Crime.exam && Input.wantLock && !busy) pause(); }, 60);
   });
   let lockTipShown = false;
-  Input.on('lockfail', () => { if (lockTipShown || Input.touch) return; lockTipShown = true; setTimeout(() => { if (!anyModal()) tip('Hold the left mouse button and drag to look around. Click to inspect.', 6000); }, 400); });
+  Input.on('lockfail', () => { if (lockTipShown || Input.touch) return; lockTipShown = true; setTimeout(() => { if (!anyModal()) tip('🖱️ Hold & drag to look', 4000); }, 400); });
   document.addEventListener('pointerdown', () => { initAudio(); resumePending(); }, { once: false });
   document.addEventListener('keydown', () => { initAudio(); resumePending(); });
   window.addEventListener('blur', () => { if (E.mode === Crime && !anyModal() && !busy && Input.locked) pause(); });
@@ -237,7 +236,7 @@ async function pause() {
   const a = await showPause({ canQuit: true });
   E.paused = false;
   if (a === 'quit') {
-    const ok = await confirmBox('Abandon this case?', 'Your progress on this case will be lost.', 'Abandon', 'Stay');
+    const ok = await confirmBox('🚪 Quit case?', '', 'Quit', 'Stay');
     if (ok) { S.streak = 0; save(); return openBoard(); }
   }
   CG.gameplayStart();

@@ -22,18 +22,16 @@ export function showResults(r) {
   return new Promise((resolve) => {
     const el = h('div', { class: 'screen dim' });
     const rank0 = rankFor(r.xpBefore), rank1 = rankFor(r.xpAfter);
+    const c = r.culprit ? byId(r.culprit) : null;
     el.innerHTML = `<div class="panel res">
-      <div style="font-family:var(--mono);letter-spacing:3px;color:${r.win ? 'var(--green)' : 'var(--red)'}">CASE #${r.n} ${r.win ? 'CLOSED' : 'FAILED'}</div>
-      <h1>${r.win ? 'Justice served! 🎉' : 'The crook got away! 😱'}</h1>
-      <div class="sub">${esc(r.sub)}</div>
+      <h1>${r.win ? '🎉 Case closed!' : '😱 Wrong one!'}</h1>
       <div class="stars">${[0, 1, 2].map(() => '<i>⭐</i>').join('')}</div>
-      <div class="checklist">${r.checks.map((c) => `<div>${c[0] ? '✅' : '⬜'} ${esc(c[1])}</div>`).join('')}</div>
-      <div class="rewards"><div class="rw"><div class="v" id="rc">0</div><div class="l">🐚 CLAMS</div></div><div class="rw"><div class="v" id="rx">0</div><div class="l">⭐ XP</div></div></div>
-      <div style="text-align:left;font-weight:800;font-size:14px;margin-top:8px"><span id="rk">${rank0.name}</span><span style="float:right;color:var(--dim)" id="rk2">${rank1.next ? rank1.toNext + ' XP to ' + rank1.next : 'MAX RANK'}</span></div>
+      <div class="checklist">${r.checks.map((x) => `<span class="${x[0] ? 'ok' : ''}">${x[1]}</span>`).join('')}</div>
+      ${c ? `<div class="mugrow"><img src="${r.culpritImg || ''}"><div><div class="mk" style="color:${r.win ? 'var(--red)' : 'var(--gold)'}">${r.win ? 'BUSTED!' : '👉 IT WAS'}</div><div style="font-weight:900;font-size:20px">${esc(c.name)}</div></div></div>` : ''}
+      <div class="rewards"><div class="rw"><div class="v" id="rc">0</div><div class="l">🐚</div></div><div class="rw"><div class="v" id="rx">0</div><div class="l">XP</div></div></div>
+      <div style="text-align:left;font-weight:800;font-size:15px;margin-top:8px"><span id="rk">🎖 ${rank0.name}</span></div>
       <div class="xpbar"><div style="width:${rank0.frac * 100}%"></div></div>
-      ${r.culprit ? `<div class="mugrow"><img src="${r.culpritImg || ''}"><div><div style="font-family:var(--mono);font-size:11px;letter-spacing:2px;color:${r.win ? 'var(--red)' : 'var(--gold)'}">${r.win ? 'BUSTED · ADDED TO ROGUES\' GALLERY' : 'THE REAL CULPRIT'}</div><div style="font-weight:900;font-size:18px">${esc(byId(r.culprit).name)}</div><div style="color:var(--dim);font-size:13px">"${esc(byId(r.culprit).alias)}" · ${S.busted.length}/${SUSPECTS.length} busted</div></div></div>` : ''}
-      <div class="row">${r.win ? `<button class="btn ghost" id="dbl">📺 Double clams<span class="ad-tag">AD</span></button>` : `<button class="btn ghost" id="retry">↺ Retry case</button>`}<button class="btn" id="next">Next case ▶</button></div>
-      <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="board">🗂 Case Board</button></div></div>`;
+      <div class="row">${r.win ? `<button class="btn ghost" id="dbl">📺 ×2 🐚</button>` : `<button class="btn ghost" id="retry">↺</button>`}<button class="btn" id="next">Next case ▶</button><button class="btn ghost" id="board" title="Case board">🗂</button></div></div>`;
     pushModal(el);
     // animate stars + counters
     const stars = el.querySelectorAll('.stars i');
@@ -42,7 +40,7 @@ export function showResults(r) {
     count('#rc', r.clams); count('#rx', r.xp);
     setTimeout(() => {
       $('.xpbar div', el).style.width = (rank1.i > rank0.i ? 100 : rank1.frac * 100) + '%';
-      if (rank1.i > rank0.i) { setTimeout(() => { $('#rk', el).textContent = '🎖 ' + rank1.name + ' — RANK UP!'; sfx.levelup(); $('.xpbar div', el).style.transition = 'none'; $('.xpbar div', el).style.width = '0%'; setTimeout(() => { $('.xpbar div', el).style.transition = ''; $('.xpbar div', el).style.width = rank1.frac * 100 + '%'; }, 50); }, 1000); }
+      if (rank1.i > rank0.i) { setTimeout(() => { $('#rk', el).textContent = '🎖 ' + rank1.name + ' ⬆'; sfx.levelup(); $('.xpbar div', el).style.transition = 'none'; $('.xpbar div', el).style.width = '0%'; setTimeout(() => { $('.xpbar div', el).style.transition = ''; $('.xpbar div', el).style.width = rank1.frac * 100 + '%'; }, 50); }, 1000); }
       sfx.coin();
     }, 900);
     const done = (a) => { popModal(el, false); resolve(a); };
@@ -54,8 +52,8 @@ export function showResults(r) {
       db.disabled = true;
       const ok = await CG.requestAd('rewarded', { started: () => setAdMute(true), finished: () => setAdMute(false) });
       setAdMute(false);
-      if (ok) { S.clams += r.clams; save(); db.textContent = '✔ Clams doubled!'; $('#rc', el).textContent = '+' + r.clams * 2; sfx.coin(); }
-      else { db.textContent = 'No ad available'; }
+      if (ok) { S.clams += r.clams; save(); db.textContent = '✔ ×2'; $('#rc', el).textContent = '+' + r.clams * 2; sfx.coin(); }
+      else { db.textContent = '📺 ✖'; }
     };
   });
 }
@@ -69,18 +67,18 @@ export function showBoard(info) {
     const el = h('div', { class: 'screen dim' });
     el.innerHTML = `<div class="board">
       <div class="panel top"><div class="logo">Guilty <span>Paws</span></div>
-        <div class="rankbox"><div class="n">🎖 ${rk.name} <span style="color:var(--dim);font-weight:600;font-size:13px">· ${S.solved} solved · 🔥 streak ${S.streak}</span></div><div class="xpbar"><div style="width:${rk.frac * 100}%"></div></div></div>
+        <div class="rankbox"><div class="n">🎖 ${rk.name}${S.streak > 1 ? ` <span style="color:var(--gold)">🔥${S.streak}</span>` : ''}</div><div class="xpbar"><div style="width:${rk.frac * 100}%"></div></div></div>
         <div class="chip">🐚 ${S.clams}</div><div class="chip">⭐ ${S.totalStars}</div></div>
-      <div class="casecard"><div class="k">NEXT CASE · #${info.next.n}</div><h2>${esc(info.next.title)}</h2>
-        <div style="font-weight:700">${loc.icon} ${esc(loc.name)} · Difficulty ${'🔥'.repeat(info.next.diff)}${'·'.repeat(5 - info.next.diff)}</div>
+      <div class="casecard"><div class="k">CASE #${info.next.n}</div><h2>${esc(info.next.title)}</h2>
+        <div style="font-weight:700">${loc.icon} ${esc(loc.name)} · ${'🔥'.repeat(info.next.diff)}</div>
         <div class="mugs" id="mugs">${info.next.suspects.map(() => '<div class="q">?</div>').join('')}</div>
-        <div style="font-size:14px;margin-bottom:12px">${info.next.suspects.length} suspects · ${info.next.evidence.length} clues hidden · reward up to <b>🐚 ${info.reward}</b></div>
+        <div style="font-size:17px;font-weight:800;margin-bottom:12px">👥 ${info.next.suspects.length} · 🐾 ${info.next.evidence.length} · 🐚 ${info.reward}</div>
         <button class="btn" id="play" style="font-size:20px">Investigate ▶</button></div>
       <div class="sidecol">
-        <div class="panel tile" id="daily"><div class="ic">📅</div><div><div class="t">Daily Case ${dailyDone ? '✔' : ''}</div><div class="d">${dailyDone ? 'Solved today! Come back tomorrow.' : 'A fresh mystery every day · 2× clams'}</div></div></div>
-        <div class="panel tile" id="album"><div class="ic">🖼️</div><div><div class="t">Rogues' Gallery</div><div class="d">${S.busted.length}/${SUSPECTS.length} busted · ${S.met.length} met</div></div></div>
-        <div class="panel tile" id="shop"><div class="ic">🛠️</div><div><div class="t">Gadget Shop</div><div class="d">Upgrade your UV lamp & lab</div></div></div>
-        <div class="panel tile" id="set"><div class="ic">⚙️</div><div><div class="t">Settings</div><div class="d">Sound, controls, graphics</div></div></div>
+        <div class="panel tile" id="daily"><div class="ic">📅</div><div><div class="t">Daily Case ${dailyDone ? '✔' : ''}</div>${dailyDone ? '' : '<div class="d">2× 🐚</div>'}</div></div>
+        <div class="panel tile" id="album"><div class="ic">🖼️</div><div><div class="t">Rogues' Gallery</div><div class="d">${S.busted.length}/${SUSPECTS.length}</div></div></div>
+        <div class="panel tile" id="shop"><div class="ic">🛠️</div><div><div class="t">Gadget Shop</div></div></div>
+        <div class="panel tile" id="set"><div class="ic">⚙️</div><div><div class="t">Settings</div></div></div>
       </div></div>`;
     pushModal(el);
     const done = (a) => { popModal(el, false); resolve(a); };
@@ -95,7 +93,7 @@ export function showBoard(info) {
 // ---------------------------------------------------------------- album
 export function showAlbum() {
   const el = h('div', { class: 'screen dim' });
-  el.innerHTML = `<div class="panel album" style="position:relative"><button class="btn ghost sm close-x">✕</button><h2 class="h">🖼️ Rogues' Gallery <span style="font-size:15px;color:var(--dim)">${S.busted.length}/${SUSPECTS.length} busted · catch them all!</span></h2><div class="g"></div><div id="adet" style="min-height:44px;padding:8px 4px;color:#cfe"></div></div>`;
+  el.innerHTML = `<div class="panel album" style="position:relative"><button class="btn ghost sm close-x">✕</button><h2 class="h">🖼️ Rogues' Gallery <span style="font-size:15px;color:var(--dim)">${S.busted.length}/${SUSPECTS.length}</span></h2><div class="g"></div><div id="adet" style="min-height:44px;padding:8px 4px;color:#cfe"></div></div>`;
   pushModal(el);
   const g = $('.g', el);
   for (const s of SUSPECTS) {
@@ -189,10 +187,10 @@ export function showSettings() {
 export function showPause(opts = {}) {
   return new Promise((resolve) => {
     const el = h('div', { class: 'screen dim' });
-    el.innerHTML = `<div class="panel res"><h1>Paused</h1><div class="sub">Order in the court! Take a breather.</div>
+    el.innerHTML = `<div class="panel res"><h1>⏸</h1>
       <div class="row" style="flex-direction:column;align-items:center"><button class="btn" id="res" style="min-width:240px">▶ Resume</button>
       <button class="btn ghost" id="set" style="min-width:240px">⚙️ Settings</button>
-      ${opts.canQuit ? '<button class="btn ghost" id="quit" style="min-width:240px">🗂 Case Board (abandon case)</button>' : ''}</div></div>`;
+      ${opts.canQuit ? '<button class="btn ghost" id="quit" style="min-width:240px">🚪 Quit case</button>' : ''}</div></div>`;
     pushModal(el);
     const done = (a) => { popModal(el, a === 'resume'); off(); resolve(a); };
     const off = Input.on('key', (c) => { if (c === 'KeyP' || c === 'Escape') done('resume'); });

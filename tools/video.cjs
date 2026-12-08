@@ -28,7 +28,7 @@ fs.mkdirSync(out, { recursive: true });
   await p.addInitScript(() => {
     localStorage.setItem('guiltypaws_save_v1', JSON.stringify({ v: 1, caseN: 9, clams: 1240, xp: 2300, solved: 8, streak: 3, bestStreak: 5, tutorialDone: true, owned: ['megauv', 'turbolab'], settings: { music: 0, sfx: 0, voices: 0, sens: 1, invertY: false, quality: 'high' } }));
     // keyboard help panel and tutorial tips are for new players; keep the shots clean
-    document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#keys,#tip{display:none!important}'; document.head.append(s); });
+    document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#tip,#ctl{display:none!important}'; document.head.append(s); });
   });
   // The fake clock stays paused for the whole run. A "pump" advances it in small steps while the game
   // loads (roughly real time); during shots it advances exactly one frame per screenshot.
@@ -151,6 +151,12 @@ fs.mkdirSync(out, { recursive: true });
       await p.mouse.move(W * (0.32 + 0.4 * ease(Math.min(1, k * 1.25))), H * (0.58 - 0.12 * Math.sin(k * Math.PI)));
       await frame();
     }
+    // aim at the bump and click it
+    const bp = await ev(() => { const C = window.__GP.Crime, m = C.bumpMesh; const q = m.getWorldPosition(m.position.clone()).project(window.__GP.E.camera); return { x: (q.x + 1) / 2, y: (1 - q.y) / 2 }; });
+    const m0 = { x: 0.72, y: 0.58 };
+    for (let i = 0; i < 18; i++) { const k = ease(i / 17); await p.mouse.move(W * lerp(m0.x, bp.x, k), H * lerp(m0.y, bp.y, k)); await frame(); }
+    await ev(() => window.__GP.Crime.examClick());
+    for (let i = 0; i < 24; i++) await frame();
     ev(() => { window.__GP.Crime.endExam(); });
     for (let i = 0; i < 20; i++) await frame(false);
     // everything else is found off camera (a real player would keep searching)
@@ -163,7 +169,7 @@ fs.mkdirSync(out, { recursive: true });
   {
     await p.keyboard.press('Tab');
     for (let i = 0; i < 12; i++) await frame(false);
-    await ev(() => document.querySelectorAll('.cf-tab')[3].click());
+    await ev(() => document.querySelector('.cf-tab[data-t="LAB"]').click());
     for (let i = 0; i < 6; i++) await frame(false);
     await ev(() => {
       const cells = [...document.querySelectorAll('#casefile .cell')];
@@ -210,8 +216,10 @@ fs.mkdirSync(out, { recursive: true });
 
   // ---- 8. verdict: gavel, GUILTY, confession, crowd
   seg('verdict');
-  ev((k) => { window.__GP.UI.onVerdict(k); }, info.killer);
-  for (let i = 0; i < 26; i++) await frame(false); // most of "The court finds..." happens off camera
+  await p.keyboard.press('KeyG'); // the GUILTY button on the culprit, who is on the stand
+  for (let i = 0; i < 24; i++) await frame();
+  await ev(() => document.querySelector('#y').click());
+  for (let i = 0; i < 20; i++) await frame(false); // most of "The court finds..." happens off camera
   const left = Math.max(60, 600 - n);
   for (let i = 0; i < left; i++) await frame();
 

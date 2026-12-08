@@ -14,7 +14,7 @@ import { G, found, foundKey, totalKey } from './session.js';
 import { byId, first } from './casegen.js';
 import { RNG, hashStr } from './rng.js';
 import { S, owns } from './state.js';
-import { HUD, toast, tip, clearTip, setLabel, clearLabels, anyModal, bigMsg, UI } from '../ui/ui.js';
+import { HUD, toast, tip, clearTip, setLabel, clearLabels, anyModal, bigMsg, UI, controlsHint } from '../ui/ui.js';
 import { evidenceImage } from '../ui/portraits.js';
 import { refreshCaseFile } from '../ui/casefile.js';
 import { sfx, speak } from '../audio/audio.js';
@@ -22,6 +22,33 @@ import { sfx, speak } from '../audio/audio.js';
 const EYE = 1.42, RAD = 0.3, SPEED = 2.5;
 const ray = new THREE.Raycaster();
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
+
+// Simple 3D markers that show *where* to go, so the HUD needs no words.
+const markTex = {};
+function markerTex(kind) {
+  if (markTex[kind]) return markTex[kind];
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.lineJoin = 'round';
+  if (kind === 'arrow') {
+    g.beginPath(); g.moveTo(42, 8); g.lineTo(86, 8); g.lineTo(86, 58); g.lineTo(116, 58); g.lineTo(64, 120); g.lineTo(12, 58); g.lineTo(42, 58); g.closePath();
+    g.lineWidth = 10; g.strokeStyle = '#3a2a10'; g.stroke(); g.fillStyle = '#ffcf4a'; g.fill();
+  } else if (kind === 'q') {
+    g.beginPath(); g.arc(64, 64, 50, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(16,26,42,.82)'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffcf4a'; g.stroke();
+    g.fillStyle = '#ffcf4a'; g.font = '900 78px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 64, 70);
+  } else {
+    g.beginPath(); g.arc(64, 64, 52, 0, Math.PI * 2); g.lineWidth = 11; g.strokeStyle = '#ffcf4a'; g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.userData.shared = true;
+  return (markTex[kind] = t);
+}
+function marker(kind, size, xray) {
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: markerTex(kind), transparent: true, depthWrite: false, depthTest: !xray }));
+  m.scale.setScalar(size); m.renderOrder = 20;
+  return m;
+}
 
 export const Crime = {
   scene: null, L: null, vm: null, player: null, inter: [], uvItems: [], items: [], victim: null,
@@ -63,6 +90,7 @@ export const Crime = {
     { const hc = [0, 0.98, 0.02], r = top.p[1] - hc[1]; vrig.attach('head', bump, [hc[0] + 0.05, hc[1] + r * 0.78, hc[2] + r * 0.66]); }
     const bumpHit = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     bump.add(bumpHit);
+    this.bumpMesh = bump;
     this.addInter(bumpHit, { kind: 'evidence', ev: cs.evidence.find((e) => e.type === 'wound'), examOnly: true, prompt: 'Inspect bump' });
     this.stars = new THREE.Group();
     const starM = new THREE.MeshStandardMaterial({ color: '#ffe14a', emissive: new THREE.Color('#ffb000'), emissiveIntensity: 0.6 });
@@ -93,7 +121,7 @@ export const Crime = {
     const cp = new THREE.Vector3(...chest.p).add(new THREE.Vector3(...chest.n).multiplyScalar(0.035));
     vrig.attach('spine', vp, [cp.x + 0.05, cp.y - 0.05, cp.z]);
     vp.lookAt(vp.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(...chest.n).applyQuaternion(vrig.root.getWorldQuaternion(new THREE.Quaternion()))));
-    this.uvItems.push({ mesh: vp, ev: vpEv, t: 0, label: "THE CULPRIT'S PAWPRINT" });
+    this.uvItems.push({ mesh: vp, ev: vpEv, t: 0, label: '🐾 PRINT' });
     // ---------------- evidence ----------------
     const floorSpots = rng.shuffle(L.floorSpots.filter(([x, z]) => Math.hypot(x - L.victim.x, z - L.victim.z) > 1.2));
     const surfaces = rng.shuffle(L.surfaces.slice());
@@ -148,7 +176,7 @@ export const Crime = {
         scene.add(d);
         group.push(d);
       }
-      for (const d of group) this.uvItems.push({ mesh: d, ev: fpEv, t: 0, group, label: 'FOOTPRINT TRAIL' });
+      for (const d of group) this.uvItems.push({ mesh: d, ev: fpEv, t: 0, group, label: '👣 TRAIL' });
     }
     // other evidence
     for (const ev of cs.evidence) {
@@ -165,6 +193,25 @@ export const Crime = {
       this.registerItem(obj, ev);
     }
     for (const s of L.searchables) for (const o of [s.obj]) this.addInter(o, { kind: 'search', s, prompt: 'Search ' + s.name });
+    // ---------------- markers: arrow over the victim, ? over unsearched furniture, ring on the bump ----------------
+    this.woundEv = cs.evidence.find((e) => e.type === 'wound');
+    this.vprintsEv = vpEv;
+    this.vArrow = marker('arrow', 0.42, true);
+    scene.add(this.vArrow);
+    this.bumpRing = marker('ring', 0.3, true);
+    this.bumpRing.visible = false;
+    scene.add(this.bumpRing);
+    this.qMarks = [];
+    const box = new THREE.Box3();
+    for (const s of L.searchables) {
+      box.setFromObject(s.obj);
+      const m = marker('q', 0.3, false);
+      const c = box.getCenter(new THREE.Vector3());
+      m.position.set(c.x, box.max.y + 0.28, c.z);
+      m.userData.y = m.position.y;
+      scene.add(m);
+      this.qMarks.push({ s, m });
+    }
     // ---------------- viewmodel ----------------
     const vm = makeViewmodel();
     vm.setSleeve(S.robe); vm.setGavelSkin(S.gavel);
@@ -173,6 +220,8 @@ export const Crime = {
     // ---------------- player ----------------
     this.player = { x: L.spawn.x, z: L.spawn.z, yaw: L.spawn.yaw, pitch: -0.12, bob: 0, vel: 0 };
     this.exam = null;
+    this.examined = false;
+    this.ctlT = -1;
     this.tutStep = cs.tutorial ? 1 : 0;
     this.ghostI = 0;
     this.prevFoundKey = 0;
@@ -212,7 +261,7 @@ export const Crime = {
   },
   registerWeapon(w, weaponEv, printsEv) {
     this.addInter(w, { kind: 'evidence', ev: weaponEv, prompt: 'Inspect ' + weaponEv.name.toLowerCase(), keep: true });
-    this.uvItems.push({ mesh: w.userData.decal, ev: printsEv, t: 0, label: 'PAWPRINTS ON THE ' + weaponEv.name.toUpperCase() });
+    this.uvItems.push({ mesh: w.userData.decal, ev: printsEv, t: 0, label: '🐾 PRINTS' });
     this.weaponObj = w;
   },
 
@@ -223,7 +272,6 @@ export const Crime = {
     E.camera.near = 0.03; E.camera.updateProjectionMatrix();
     Input.wantLock = true;
     HUD.show('scene');
-    HUD.setCase(G.cs);
     HUD.clams(S.clams);
     this.updateCounter();
     this.applyCamera();
@@ -231,6 +279,7 @@ export const Crime = {
     UI.onUV = () => this.toggleUV();
     UI.onUse = () => (this.exam ? this.endExam() : this.use());
     UI.onCourt = () => this.tryCourt();
+    UI.onExamExit = () => this.endExam();
     this.offs = [
       Input.on('key', (c) => this.key(c)),
       Input.on('click', () => { if (!anyModal()) this.exam ? this.examClick() : this.use(); }),
@@ -242,7 +291,7 @@ export const Crime = {
     for (const o of this.offs || []) o();
     this.offs = [];
     E.camera.remove(this.vm.root);
-    clearLabels(); clearTip();
+    clearLabels(); clearTip(); controlsHint(false);
     HUD.hide();
     Input.wantLock = false;
     releaseLock();
@@ -266,15 +315,29 @@ export const Crime = {
     on ? sfx.uvOn() : sfx.uvOff();
     HUD.uv(on);
     if (on && this.tutStep === 4) this.tut(5);
+    if (on) HUD.pulse('uv', false);
   },
   updateCounter() {
-    HUD.evidence(foundKey(), totalKey());
-    const fk = foundKey(), tk = totalKey();
-    const ready = fk >= Math.min(4, tk);
+    const cs = G.cs, fk = foundKey(), tk = totalKey(), need = Math.min(4, tk);
+    const ready = fk >= need;
+    HUD.evidence(fk, tk, need);
     HUD.courtReady(ready);
-    HUD.objective(ready
-      ? `🔎 Clues <b>${fk}/${tk}</b> · Ready for court! Press <b>C</b> — or keep digging for a stronger case`
-      : `🔎 Find clues <b>${fk}/${tk}</b> · Use the <b>UV lamp</b> to reveal hidden prints`);
+    const labNew = found().some((e) => e.lab && !cs.suspects.some((sid) => G.lab[e.id + '|' + sid]));
+    HUD.badge('file', labNew);
+    if (this.exam) { this.examGoal(); return; }
+    let file = false, court = false;
+    if (!this.examined && !ready) HUD.goal('🔍', 'Examine ' + first(byId(cs.victim)));
+    else if (!ready) HUD.goal('🐾', 'Find clues', true);
+    else if (labNew && !Object.keys(G.lab).length) { HUD.goal('🔬', 'Match in the lab'); file = true; }
+    else { HUD.goal('⚖️', 'Go to court', true); court = true; }
+    HUD.pulse('file', file);
+    HUD.pulse('court', court);
+  },
+  examGoal() {
+    const w = this.woundEv, vp = this.vprintsEv;
+    if (w && !w.found) HUD.goal('👆', isTouch ? 'Tap the bump' : 'Click the bump');
+    else if (vp && !vp.found) HUD.goal('🔦', 'Find the glowing paw');
+    else { HUD.goal('✅', 'Done!'); HUD.examDone(); }
   },
 
   // ------------------------------------------------------------------ evidence collection
@@ -304,7 +367,7 @@ export const Crime = {
     if (d.kind === 'evidence') {
       if (d.examOnly) return this.startExam();
       const ev = d.ev;
-      if (ev.found) { toast(ev.name + ' — already in your case file', null, '', 1500); return; }
+      if (ev.found) return;
       this.collect(ev);
       if (!d.keep) {
         const obj = hit.obj;
@@ -315,11 +378,11 @@ export const Crime = {
     }
   },
   async search(s) {
-    if (s.opened) { toast('Already searched: ' + s.name, null, '', 1400); return; }
+    if (s.opened) return;
     s.opened = true;
     s.kind === 'drawer' || s.kind === 'oven' || s.kind === 'freezer' || s.kind === 'cooler' ? sfx.drawer() : sfx.search();
     await tween(0.5, (k) => s.open(k));
-    if (!s.contents) { sfx.empty(); toast(rngEmpty(s.name), null, s.name.toUpperCase(), 1800); return; }
+    if (!s.contents) { sfx.empty(); toast('Empty', null, '', 1100); return; }
     const ev = s.contents;
     s.contents = null;
     const pos = searchItemWorld(s);
@@ -333,7 +396,8 @@ export const Crime = {
       this.registerWeapon(w, ev, G.cs.evidence.find((e) => e.type === 'prints'));
       sfx.discover();
       this.collect(ev);
-      tip(`You found the ${ev.name.toLowerCase()}! Shine your UV lamp on it to check for pawprints.`, 4500);
+      tip('🔦 Check it with UV', 3500);
+      HUD.pulse('uv', !this.vm.uvOn);
       return;
     }
     const obj = this.evidenceMesh(ev);
@@ -350,12 +414,12 @@ export const Crime = {
     const line = cs.ghost[this.ghostI++ % cs.ghost.length];
     sfx.ghost();
     speak(line, { pitch: 1.5, rate: 0.8 });
-    tip('👻 ' + line, 5000);
+    tip('👻 ' + line, 4000);
   },
   tryCourt() {
     if (anyModal()) return;
     const fk = foundKey(), tk = totalKey();
-    if (fk < Math.min(4, tk)) { sfx.error(); toast(`Find at least ${Math.min(4, tk)} key clues first (${fk}/${tk})`, null, 'NOT YET', 2000); return; }
+    if (fk < Math.min(4, tk)) { sfx.error(); toast(`🐾 ${fk}/${Math.min(4, tk)}`, null, '', 1500); HUD.nudgeGoal(); return; }
     this.onCourt && this.onCourt(fk, tk);
   },
 
@@ -370,6 +434,9 @@ export const Crime = {
     const m = new THREE.Matrix4().lookAt(camPos, look, new THREE.Vector3(0, 1, 0));
     const toQ = new THREE.Quaternion().setFromRotationMatrix(m);
     this.exam = { from, camPos, toQ, t: 0 };
+    this.examined = true;
+    HUD.exam(true);
+    controlsHint(false);
     Input.wantLock = false;
     releaseLock();
     HUD.prompt(null);
@@ -377,7 +444,7 @@ export const Crime = {
     await tween(0.6, (k) => { E.camera.position.lerpVectors(from.p, camPos, k); E.camera.quaternion.slerpQuaternions(from.q, toQ, k); });
     this.exam.ready = true;
     this.vm.free = true;
-    HUD.objective(isTouch ? '🔦 Drag to sweep the UV lamp · tap the bump · ✋ to leave' : '🔦 Sweep the UV lamp with the mouse · <b>Click</b> the bump · <b>E</b> to leave');
+    this.examGoal();
     if (this.tutStep && this.tutStep <= 3) this.tut(3);
   },
   async endExam() {
@@ -388,6 +455,7 @@ export const Crime = {
     const q0 = E.camera.quaternion.clone(), p0 = E.camera.position.clone();
     await tween(0.45, (k) => { E.camera.position.lerpVectors(p0, ex.from.p, k); E.camera.quaternion.slerpQuaternions(q0, ex.from.q, k); });
     this.exam = null;
+    HUD.exam(false);
     this.vm.free = false;
     this.vm.right.rotation.set(0.06, 0.05, 0);
     Input.wantLock = true;
@@ -400,7 +468,6 @@ export const Crime = {
     const hit = this.pick(Input.ndcX, Input.ndcY, true);
     if (hit && hit.data.kind === 'evidence' && hit.data.ev) {
       if (this.collect(hit.data.ev)) { shake(0.25); }
-      else toast(hit.data.ev.name + ' — already logged', null, '', 1200);
     }
   },
 
@@ -431,14 +498,14 @@ export const Crime = {
     if (!this.tutStep || step <= this.tutStep && step !== this.tutStep) return;
     this.tutStep = step;
     const t = {
-      2: `That's ${first(byId(G.cs.victim))}, the victim! Walk over and press ${isTouch ? '✋' : 'E'} to examine the body.`,
-      3: 'Sweep the purple UV light over the body — hidden pawprints glow! Then click the big bump on the head.',
-      4: `Now find the weapon! Toggle your UV lamp with ${isTouch ? '🔦' : 'F or right-click'} and look for glowing prints.`,
-      5: 'UV on! Sweep it over the weapon and the floor — footprints show which way the culprit ran.',
-      7: `Nice work! Press ${isTouch ? '📁' : 'TAB'} to open the Case File, then use the LAB tab to match prints with suspects.`,
-      8: `When you're ready, press ${isTouch ? '⚖️' : 'C'} to head to court!`,
+      4: isTouch ? '🔦 Tap UV' : '🔦 Press F for UV',
+      5: '🐾 Find glowing prints',
     }[step];
-    if (t) tip(t, step === 7 ? 9000 : 0);
+    if (step === 4) HUD.pulse('uv', true);
+    if (step === 5) HUD.pulse('uv', false);
+    if (t) tip(t, step === 5 ? 3500 : 0);
+    else clearTip();
+    this.updateCounter();
   },
 
   // ------------------------------------------------------------------ per-frame
@@ -498,6 +565,8 @@ export const Crime = {
     for (const it of this.items) { const g = it.obj.userData.glint; if (g) { const k = (Math.sin(t * 3 + it.obj.position.x * 5) + 1) / 2; g.material.opacity = 0.25 + k * 0.75; g.scale.setScalar(0.12 + k * 0.14); } }
     // UV discoveries
     this.scanUV(dt);
+    this.updateMarkers(t);
+    if (this.ctlT >= 0 && !anyModal()) { this.ctlT += dt; if (this.ctlT > 8 || Math.hypot(p.x - L.spawn.x, p.z - L.spawn.z) > 1.2 || this.exam) { this.ctlT = -1; controlsHint(false); } }
     // hover prompt
     if (!this.exam && !anyModal()) {
       const hit = Input.touch || Input.aiming ? this.pick(0, 0) : null;
@@ -506,7 +575,7 @@ export const Crime = {
         const d = hit.data;
         let txt = d.prompt;
         if (d.kind === 'evidence' && d.ev && d.ev.found) txt = d.ev.name + ' ✔';
-        if (d.kind === 'search' && d.s.opened) txt = d.s.name + ' (searched)';
+        if (d.kind === 'search' && d.s.opened) txt = d.s.name + ' ✔';
         HUD.prompt(txt);
       } else HUD.prompt(null);
       HUD.useBtn(!!hit);
@@ -516,6 +585,21 @@ export const Crime = {
     if (this.tutStep === 7 && G.lab && Object.keys(G.lab).length) this.tut(8);
     // beacon (hint)
     if (this.beacon) { this.beacon.t -= dt; this.beacon.obj.material.opacity = Math.min(1, this.beacon.t) * (0.55 + Math.sin(t * 6) * 0.25); if (this.beacon.t <= 0 || this.beacon.ev.found) { this.scene.remove(this.beacon.obj); this.beacon = null; } }
+  },
+  showControls() { this.ctlT = 0; controlsHint(true); },
+  updateMarkers(t) {
+    const p = this.player, show = !this.exam && !anyModal();
+    const vh = this.victim.holder.position;
+    this.vArrow.visible = show && !this.examined;
+    this.vArrow.position.set(vh.x, 1.05 + Math.sin(t * 3.2) * 0.07, vh.z);
+    for (const q of this.qMarks) {
+      const d = Math.hypot(q.m.position.x - p.x, q.m.position.z - p.z);
+      q.m.visible = show && !q.s.opened && d < 6.5 && d > 0.6;
+      if (q.m.visible) { q.m.material.opacity = Math.min(1, (6.5 - d) / 1.5); q.m.position.y = q.m.userData.y + Math.sin(t * 2.6 + q.m.position.x) * 0.04; }
+    }
+    const ring = this.bumpRing;
+    ring.visible = !!(this.exam && this.exam.ready && this.woundEv && !this.woundEv.found);
+    if (ring.visible) { this.bumpMesh.getWorldPosition(ring.position); const k = (Math.sin(t * 5) + 1) / 2; ring.scale.setScalar(0.24 + k * 0.1); ring.material.opacity = 1 - k * 0.5; }
   },
   moveTo(nx, nz, ox, oz) {
     const p = this.player, b = this.L.bounds;
@@ -610,5 +694,3 @@ function glintTex() {
   }, { repeat: false });
   return _glint;
 }
-const EMPTY = ['Nothing here but dust bunnies.', 'Just crumbs and regret.', 'Empty! Well, except for a lost sock.', 'Nope. Nothing suspicious.', 'A single raisin. Not evidence. Probably.'];
-function rngEmpty() { return EMPTY[Math.floor(Math.random() * EMPTY.length)]; }

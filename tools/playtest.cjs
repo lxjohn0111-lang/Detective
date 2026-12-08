@@ -31,6 +31,8 @@ const logsG = [];
   await ev(() => { window.__GP.Input.locked = true; });
   await p.waitForTimeout(500);
   await shot('02-scene-spawn');
+  await p.keyboard.down('KeyW'); await p.waitForTimeout(900); await p.keyboard.up('KeyW');
+  await p.waitForTimeout(600); await shot('02b-after-walk');
   // look around: face the victim
   const face = async (tx, tz, pitch = -0.35) => ev(([tx, tz, pitch]) => { const C = window.__GP.Crime, pl = C.player; pl.yaw = Math.atan2(tx - pl.x, -(tz - pl.z)); pl.pitch = pitch; }, [tx, tz, pitch]);
   const go = async (x, z) => ev(([x, z]) => { const pl = window.__GP.Crime.player; pl.x = x; pl.z = z; }, [x, z]);
@@ -70,7 +72,7 @@ const logsG = [];
   // case file
   await p.keyboard.press('Tab'); await p.waitForTimeout(700); await shot('10-casefile-evidence');
   await ev(() => document.querySelectorAll('.cf-tab')[1].click()); await p.waitForTimeout(500); await shot('11-casefile-suspects');
-  await ev(() => document.querySelectorAll('.cf-tab')[3].click()); await p.waitForTimeout(500); await shot('12-casefile-lab');
+  await ev(() => document.querySelectorAll('.cf-tab')[2].click()); await p.waitForTimeout(500); await shot('12-casefile-lab');
   // try a lab match: click first evidence cell & first suspect, then match
   const labInfo = await ev(() => { const cells = document.querySelectorAll('#casefile .cell'); return cells.length; });
   console.log('lab cells', labInfo);
@@ -81,8 +83,8 @@ const logsG = [];
   await shot('13-lab-selected');
   await ev(() => { const b = document.querySelector('#matchbtn'); if (b) b.click(); });
   await p.waitForTimeout(1200); await shot('14-lab-anim');
-  await p.waitForTimeout(4500); await shot('15-lab-result');
-  await ev(() => document.querySelectorAll('.cf-tab')[0].click()); await p.waitForTimeout(500); await shot('16-casefile-verdict');
+  await p.waitForTimeout(4500); await shot('15-lab-anim-done');
+  await p.keyboard.press('Space'); await p.waitForTimeout(600); await shot('16-lab-after');
   await p.keyboard.press('Tab'); await p.waitForTimeout(400);
   // go to court
   await p.mouse.move(W / 2, H / 2);
@@ -102,6 +104,8 @@ const logsG = [];
   await p.waitForFunction(() => document.querySelectorAll('#opts .opt').length > 0, null, { timeout: 120000 });
   await p.keyboard.press('KeyN'); await p.waitForTimeout(3500); await shot('22-court-next');
   await p.waitForFunction(() => document.querySelectorAll('#opts .opt').length > 0, null, { timeout: 120000 });
+  await p.keyboard.press('KeyG'); await p.waitForTimeout(900); await shot('22b-guilty-confirm');
+  await ev(() => document.querySelector('#n').click()); await p.waitForTimeout(500);
   // verdict: accuse the real culprit
   const killer = await ev((wrong) => { const cs = window.__GP.G.cs; return wrong ? cs.suspects.find((x) => x !== cs.killer) : cs.killer; }, !!process.env.WRONG);
   const res = ev((k) => window.__GP.UI.onVerdict(k), killer);

@@ -23,10 +23,16 @@ blue goo), and the defendants are 40 jelly-bean-soft animal crooks in criminal o
   Shiny Things, Hush-Hush Library, Sunny Shell Beach and Pinecone Campground at sunset.
 - **Procedural cases** with rising difficulty (3 to 5 suspects, hidden weapons, smudged prints,
   red herrings), plus a **daily case** worth 2× clams.
-- **Case file** (TAB) with VERDICT / SUSPECTS / EVIDENCE / LAB tabs, evidence filters and the lab
-  matching animation ("MATCHING_ … RESULTING MATCH 53,3% PLAUSIBLE").
-- **Courtroom**: escorts, interrogation options 1-3, present evidence, a Stare Down that unlocks,
-  lie-o-meter, gavel slams, a confession or the real crook gloating, a cheering or booing crowd.
+- **Low-text, show-don't-tell UI**: one goal chip at the top always says what to do next
+  ("🔍 Examine Hamhock" → "🐾 Find clues ●●●○" → "🔬 Match in the lab" → "⚖️ Go to court").
+  A bouncing arrow marks the victim, "?" markers float over furniture you haven't searched, a ring
+  marks the bump during the exam, and the next tool button pulses. The first case teaches the
+  controls with drawn keycaps (or touch zones) instead of sentences.
+- **Case file** (TAB) with 🐾 Clues / 👥 Suspects / 🔬 Lab tabs, icon-row suspect profiles and the
+  lab matching animation ("MATCHING_ … RESULTING MATCH 53,3% PLAUSIBLE").
+- **Courtroom**: escorts, short icon questions (🕘 alibi, 📷 photo, 🍽️ dinner), show evidence, a
+  Stare Down that unlocks, lie-o-meter, a big 🔨 GUILTY! button, gavel slams, a confession or the
+  real crook gloating, a cheering or booing crowd.
 - **Progression**: clams, XP and judge ranks, 3-star ratings, win streaks, Rogues' Gallery
   (catch all 40), and a gadget shop (Mega UV Lamp, Turbo Lab, Clue Sniffer, gavel skins, robes).
 - **Tutorial** built into the first case. The game opens straight into gameplay; the case board
@@ -42,9 +48,10 @@ blue goo), and the defendants are 40 jelly-bean-soft animal crooks in criminal o
 | Inspect, pick up, search | Click or E | ✋ |
 | UV lamp | F or right-click | 🔦 |
 | Case file | TAB (Q/E switch tabs) | 📁 |
-| Lab match | F (in LAB tab) | MATCH button |
+| Lab match | F (in the Lab tab) | 🔬 MATCH |
 | Head to court | C | ⚖️ |
-| Questions in court | 1, 2, 3, E (present), 4 (Stare Down), N (next defendant) | tap |
+| Questions in court | 1, 2, 3, E (show evidence), 4 (Stare Down), N (next suspect) | tap |
+| Verdict | G (🔨 GUILTY! on the suspect on the stand) | 🔨 GUILTY! |
 | Hint (rewarded ad) | H or 💡 | 💡 |
 | Pause | P / Esc | ⏸ |
 

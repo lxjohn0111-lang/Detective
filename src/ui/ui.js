@@ -64,28 +64,30 @@ export const anyModal = () => overlays.length > 0;
 export const topModal = () => overlays[overlays.length - 1];
 
 // ---------------------------------------------------------------- HUD
+// One goal at a time (icon + 2-3 words + clue dots), icon tools with their key, nothing else.
 function buildHud() {
   hud.innerHTML = `
-  <div class="hud-tl"><div class="case-badge"><div class="k" id="h-k">CASE #1</div><div class="t" id="h-t">-</div><div class="s" id="h-s">-</div></div>
-    <div class="ev-counter" id="h-ev"><span>🔎 EVIDENCE</span><span id="h-evn">0/0</span><div class="ev-dots" id="h-dots"></div></div></div>
   <div class="hud-tr"><div class="chip" id="h-clams">🐚 0</div>
     <button class="icon-btn pe" id="h-hint" title="Hint">💡</button>
-    <button class="icon-btn pe" id="h-file" title="Case file (TAB)">📁</button>
-    <button class="icon-btn pe" id="h-pause" title="Pause (P)">⏸</button></div>
-  <div id="objective"></div>
+    <button class="icon-btn pe" id="h-pause" title="Pause">⏸</button></div>
+  <div id="goal" class="hidden"><span class="gi"></span><span class="gt"></span><div class="ev-dots" id="h-dots"></div></div>
   <div id="crosshair"></div>
   <div id="prompt" class="hidden"></div>
-  <div id="uv-meter" class="hidden">UV LAMP ON</div>
-  <div id="keys"></div>
   <div id="toasts"></div>
   <div id="labels"></div>
+  <div id="tools" class="hidden">
+    <button class="tool pe" id="t-uv" title="UV lamp">🔦<kbd>F</kbd></button>
+    <button class="tool pe" id="t-file" title="Case file">📁<kbd>TAB</kbd><i class="dot hidden"></i></button>
+    <button class="tool pe" id="t-court" title="Court">⚖️<kbd>C</kbd></button></div>
+  <button class="tool pe hidden" id="exam-x" title="Back">✕${isTouch ? '' : '<kbd>E</kbd>'}</button>
   <div id="mob" class="hidden"><div id="stick" class="hidden"><i></i></div>
-    <div class="mob-btns"><button class="mbtn" id="m-uv">🔦<small>UV</small></button><button class="mbtn use" id="m-use">✋<small>USE</small></button><button class="mbtn" id="m-file">📁<small>FILE</small></button><button class="mbtn" id="m-court">⚖️<small>COURT</small></button></div></div>
-  <button class="btn cy hidden" id="court-btn">⚖️ Head to Court <span class="kbd" style="margin-left:6px">C</span></button>`;
-  $('#h-file', hud).onclick = () => UI.onFile && UI.onFile();
+    <div class="mob-btns"><button class="mbtn" id="m-uv">🔦</button><button class="mbtn use" id="m-use">✋</button><button class="mbtn" id="m-file">📁<i class="dot hidden"></i></button><button class="mbtn" id="m-court">⚖️</button></div></div>`;
   $('#h-pause', hud).onclick = () => UI.onPause && UI.onPause();
   $('#h-hint', hud).onclick = () => UI.onHint && UI.onHint();
-  $('#court-btn', hud).onclick = () => UI.onCourt && UI.onCourt();
+  $('#t-uv', hud).onclick = () => UI.onUV && UI.onUV();
+  $('#t-file', hud).onclick = () => UI.onFile && UI.onFile();
+  $('#t-court', hud).onclick = () => UI.onCourt && UI.onCourt();
+  $('#exam-x', hud).onclick = () => UI.onExamExit && UI.onExamExit();
   $('#m-uv', hud).onclick = () => UI.onUV && UI.onUV();
   $('#m-use', hud).onclick = () => UI.onUse && UI.onUse();
   $('#m-file', hud).onclick = () => UI.onFile && UI.onFile();
@@ -98,31 +100,36 @@ function buildHud() {
     else { st.style.left = x + 'px'; st.style.top = y + 'px'; st.firstElementChild.style.transform = ''; }
   });
 }
+const TOOL = { uv: ['#t-uv', '#m-uv'], file: ['#t-file', '#m-file'], court: ['#t-court', '#m-court'] };
 export const HUD = {
   show(mode) {
     hud.classList.remove('hidden');
     hud.dataset.mode = mode;
     const scene = mode === 'scene';
-    for (const id of ['#crosshair', '#h-ev', '#keys']) $(id, hud).classList.toggle('hidden', !scene || (id === '#keys' && Input.touch));
+    $('#crosshair', hud).classList.toggle('hidden', !scene);
+    $('#goal', hud).classList.toggle('hidden', !scene);
     $('#mob', hud).classList.toggle('hidden', !(isTouch && scene));
-    $('#court-btn', hud).classList.toggle('hidden', !scene || isTouch);
-    $('#objective', hud).classList.toggle('hidden', mode === 'court');
-    $('#h-hint', hud).classList.remove('hidden');
-    if (scene) $('#keys', hud).innerHTML = `<div><span class="kbd">WASD</span>move</div><div><span class="kbd">MOUSE</span>look</div><div><span class="kbd">CLICK</span>/<span class="kbd">E</span>inspect</div><div><span class="kbd">F</span>/<span class="kbd">RMB</span>UV lamp</div><div><span class="kbd">TAB</span>case file</div>`;
+    $('#tools', hud).classList.toggle('hidden', !scene || isTouch);
+    $('#exam-x', hud).classList.add('hidden');
+    for (const k in TOOL) this.pulse(k, false);
     this.prompt(null);
   },
   hide() { hud.classList.add('hidden'); this.prompt(null); clearLabels(); },
-  setCase(cs) {
-    $('#h-k', hud).textContent = `CASE #${cs.n}${cs.daily ? ' · DAILY' : ''}`;
-    $('#h-t', hud).textContent = cs.title;
-    $('#h-s', hud).textContent = `${cs.locIcon} ${cs.locName} · Victim: ${byId(cs.victim).name}`;
+  setCase() {},
+  // the single "what now" chip
+  goal(icon, text, dots = false) {
+    const g = $('#goal', hud);
+    const changed = $('.gt', g).textContent !== text;
+    $('.gi', g).textContent = icon;
+    $('.gt', g).textContent = text;
+    $('#h-dots', hud).classList.toggle('hidden', !dots);
+    if (changed) { g.classList.remove('new'); void g.offsetWidth; g.classList.add('new'); }
   },
-  evidence(found, total) {
-    $('#h-evn', hud).textContent = `${found}/${total}`;
-    $('#h-dots', hud).innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < found ? 'on' : ''}"></i>`).join('');
+  nudgeGoal() { const g = $('#goal', hud); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); },
+  evidence(found, total, need = total) {
+    $('#h-dots', hud).innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < found ? 'on' : ''}${i === need - 1 && found < need ? ' need' : ''}"></i>`).join('');
   },
   clams(n) { $('#h-clams', hud).textContent = '🐚 ' + n; },
-  objective(html) { const o = $('#objective', hud); o.innerHTML = html || ''; o.classList.toggle('hidden', !html || hud.dataset.mode === 'court'); },
   prompt(text, key = 'E') {
     const p = $('#prompt', hud);
     if (!text) { p.classList.add('hidden'); $('#crosshair', hud).classList.remove('on'); return; }
@@ -130,16 +137,41 @@ export const HUD = {
     p.classList.remove('hidden');
     $('#crosshair', hud).classList.add('on');
   },
-  uv(on) { $('#uv-meter', hud).classList.toggle('hidden', !on); $('#crosshair', hud).classList.toggle('uv', on); $('#m-uv', hud).classList.toggle('on', on); },
+  pulse(tool, on) { for (const id of TOOL[tool]) $(id, hud).classList.toggle('pulse', !!on); },
+  badge(tool, on) { for (const id of TOOL[tool]) { const d = $(id + ' .dot', hud); if (d) d.classList.toggle('hidden', !on); } },
+  exam(on) {
+    $('#exam-x', hud).classList.toggle('hidden', !on);
+    $('#exam-x', hud).classList.remove('pulse');
+    $('#tools', hud).classList.toggle('hidden', on || isTouch);
+    $('#crosshair', hud).classList.toggle('hidden', on);
+  },
+  examDone() { $('#exam-x', hud).classList.add('pulse'); },
+  uv(on) { $('#crosshair', hud).classList.toggle('uv', on); for (const id of TOOL.uv) $(id, hud).classList.toggle('on', on); },
   useBtn(on) { $('#m-use', hud).style.opacity = on ? 1 : 0.4; },
-  courtReady(on) { $('#court-btn', hud).disabled = !on; $('#m-court', hud).style.opacity = on ? 1 : 0.4; },
+  courtReady(on) { for (const id of TOOL.court) $(id, hud).classList.toggle('off', !on); },
 };
 
+// first-case controls, drawn instead of written
+let ctlEl = null;
+export function controlsHint(show) {
+  if (!show) { if (ctlEl) { const e = ctlEl; ctlEl = null; e.classList.add('out'); setTimeout(() => e.remove(), 400); } return; }
+  if (ctlEl) return;
+  ctlEl = h('div', { id: 'ctl', class: isTouch ? 'touch' : '' });
+  ctlEl.innerHTML = isTouch
+    ? '<div class="zone l"><span>🚶</span></div><div class="zone r"><span>👀</span></div>'
+    : '<div class="wasd"><kbd>W</kbd><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div></div><div class="plus">+</div><div class="mouse">🖱️</div>';
+  root.append(ctlEl);
+}
+
 // ---------------------------------------------------------------- toasts
-export function toast(html, img, head = 'EVIDENCE COLLECTED', ms = 2800) {
+export function toast(html, img, head = '', ms = 2000) {
   const t = h('div', { class: 'toast' + (img ? '' : ' plain') });
   t.innerHTML = (img ? `<img src="${img}">` : '') + `<div>${head ? `<div class="h">${head}</div>` : ''}<div class="b">${html}</div></div>`;
-  $('#toasts', hud).append(t);
+  const box = $('#toasts', hud);
+  box.append(t);
+  // never more than three at once
+  const live = [...box.children].filter((x) => !x.classList.contains('out'));
+  for (const old of live.slice(0, Math.max(0, live.length - 3))) { old.classList.add('out'); setTimeout(() => old.remove(), 320); }
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, ms);
 }
 export function bigMsg(text, ms = 1600, color = '#fff') {
@@ -193,11 +225,11 @@ export function caseIntro(cs, victimImg) {
   return new Promise((resolve) => {
     const v = byId(cs.victim);
     const el = h('div', { class: 'screen dim' });
-    el.innerHTML = `<div class="intro"><div class="k">CROOKED COVE COURT · CASE #${cs.n}${cs.daily ? ' · DAILY CASE' : ''}</div>
-      <h1>${esc(cs.title)}</h1><div style="font-weight:700">${cs.locIcon} ${esc(cs.locName)}</div>
-      <div class="vic"><img src="${victimImg || ''}"><div><div style="font-family:var(--mono);font-size:12px;letter-spacing:2px;color:#8a5a2a">VICTIM (KO'D, VERY DRAMATIC)</div><div style="font-size:22px;font-weight:900">${esc(v.name)}</div><div>${esc(v.species)} · ${esc(v.job)}</div></div></div>
-      <div class="goal">🔦 Search the scene · 🔬 Match evidence in the lab · ⚖️ Question ${cs.suspects.length} suspects · 🔨 Deliver the verdict</div>
-      <button class="btn" id="go">${isTouch ? 'Tap' : 'Click'} to investigate ▶</button></div>`;
+    el.innerHTML = `<div class="intro"><div class="k">CASE #${cs.n}${cs.daily ? ' · 📅' : ''}</div>
+      <h1>${esc(cs.title)}</h1>
+      <div class="vic"><div class="vimg"><img src="${victimImg || ''}"><span>💫</span></div><div><div class="vn">${esc(v.name)}</div><div class="vl">${cs.locIcon} ${esc(cs.locName)}</div></div></div>
+      <div class="steps"><div>🔍<small>Search</small></div><i>›</i><div>🔬<small>Lab</small></div><i>›</i><div>⚖️<small>Court</small></div><i>›</i><div>🔨<small>Guilty!</small></div></div>
+      <button class="btn" id="go">Investigate ▶</button></div>`;
     pushModal(el);
     const go = () => { initAudio(); popModal(el); window.removeEventListener('keydown', kd); resolve(); };
     const kd = (e) => { if (e.code === 'Enter' || e.code === 'Space') go(); };
@@ -207,10 +239,10 @@ export function caseIntro(cs, victimImg) {
 }
 
 // ---------------------------------------------------------------- generic confirm
-export function confirmBox(title, text, yes = 'Yes', no = 'Cancel') {
+export function confirmBox(title, text, yes = 'Yes', no = 'Cancel', img = null) {
   return new Promise((resolve) => {
     const el = h('div', { class: 'screen dim' });
-    el.innerHTML = `<div class="panel res"><h2 class="h">${title}</h2><div class="sub" style="font-size:16px;color:#cfe">${text}</div><div class="row"><button class="btn ghost" id="n">${no}</button><button class="btn red" id="y">${yes}</button></div></div>`;
+    el.innerHTML = `<div class="panel res confirm">${img ? `<img class="cimg" src="${img}">` : ''}<h2 class="h">${title}</h2>${text ? `<div class="sub">${text}</div>` : ''}<div class="row"><button class="btn ghost" id="n">${no}</button><button class="btn red" id="y">${yes}</button></div></div>`;
     pushModal(el);
     const done = (v) => { popModal(el, !v); resolve(v); };
     $('#y', el).onclick = () => done(true);

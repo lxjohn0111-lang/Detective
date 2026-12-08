@@ -10,7 +10,7 @@ import { G, stareUnlocked, bestLab, byId } from './session.js';
 import { first, confession, innocentCry, gloat } from './casegen.js';
 import { RNG } from './rng.js';
 import { S } from './state.js';
-import { h, $, esc, HUD, toast, anyModal, bigMsg, UI, uiLayer, tip, clearTip } from '../ui/ui.js';
+import { h, $, esc, HUD, toast, anyModal, bigMsg, UI, uiLayer, tip, clearTip, confirmBox } from '../ui/ui.js';
 import { presentPicker, caseFileOpen } from '../ui/casefile.js';
 import { evidenceImage } from '../ui/portraits.js';
 import { verdictStamp } from '../ui/screens.js';
@@ -76,12 +76,11 @@ export const Court = {
     E.camera.add(this.vm.root);
     Input.wantLock = false;
     HUD.show('court');
-    HUD.setCase(G.cs);
     HUD.clams(S.clams);
     this.ui = h('div', { id: 'court-ui' });
     this.ui.innerHTML = `<div id="plate" class="hidden"></div><div id="opts"></div><div id="sub" class="hidden"></div>
-      <div id="bpm" class="hidden"><div class="h"><span>♥ LIE-O-METER</span><span class="v">--</span></div><canvas width="200" height="46"></canvas></div>
-      <div class="court-side"><div style="display:flex;gap:8px"><button class="btn cy sm pe" id="c-file">📁 Case File <span class="kbd">TAB</span></button></div><div id="c-defs" style="display:flex;gap:6px"></div></div>`;
+      <div id="bpm" class="hidden"><div class="h"><span>♥</span><span class="v">--</span></div><canvas width="200" height="46"></canvas></div>
+      <div class="court-side"><div style="display:flex;gap:8px"><button class="btn cy sm pe" id="c-file">📁${isTouch ? '' : ' <span class="kbd">TAB</span>'}</button></div><div id="c-defs" style="display:flex;gap:6px"></div></div>`;
     uiLayer().prepend(this.ui);
     document.getElementById('ui').classList.add('court');
     $('#c-file', this.ui).onclick = () => UI.openFile && UI.openFile();
@@ -93,11 +92,11 @@ export const Court = {
     playMusic('court');
     // opening
     this.busy = true;
-    this.say('BAILIFF BISCUIT', 'All rise! The Crooked Cove Court is now in session! Bringing in the first defendant!', this.officer, 'normal');
+    this.say('BAILIFF', 'All rise! Court is in session!', this.officer, 'normal');
     await gameWait(2.2);
     await this.bringIn(G.cs.suspects[0]);
     this.busy = false;
-    if (G.cs.tutorial) tip(isTouch ? 'Tap a question to ask it. Ask all three to unlock the STARE DOWN! Then pick the culprit in the Case File.' : 'Ask questions with 1-3. Ask all three to unlock the STARE DOWN! Press E to present evidence. Deliver the verdict in the Case File (TAB).', 8000);
+    if (G.cs.tutorial) tip('❓ Ask questions', 5000);
     this.showOptions();
   },
   exit() {
@@ -236,7 +235,7 @@ export const Court = {
     const idx = G.cs.suspects.indexOf(sid) + 1;
     const p = $('#plate', this.ui);
     p.classList.remove('hidden');
-    p.innerHTML = `<div class="k">DEFENDANT ${idx}/${G.cs.suspects.length}</div><div class="t">${esc(s.name)}</div><div class="s">"${esc(s.alias)}" · ${esc(s.species)} · ${esc(s.job)}</div>`;
+    p.innerHTML = `<div class="k">👤 ${idx}/${G.cs.suspects.length}</div><div class="t">${esc(s.name)}</div>`;
   },
   renderDefs() {
     const d = $('#c-defs', this.ui);
@@ -257,25 +256,32 @@ export const Court = {
     const idx = cs.suspects.indexOf(sid);
     const nextSid = cs.suspects[(idx + 1) % cs.suspects.length];
     this.opts = [
-      { key: 'Digit1', n: '1', text: `Where were you at ${cs.time}?`, act: 'alibi', used: asked.has('alibi') },
-      { key: 'Digit2', n: '2', text: `Do you know ${first(byId(cs.victim))}? (show photo)`, act: 'know', used: asked.has('know') },
-      { key: 'Digit3', n: '3', text: 'What did you have for dinner?', act: 'snack', used: asked.has('snack') },
-      { key: 'KeyE', n: 'E', text: 'Present evidence...', act: 'present' },
-      { key: 'Digit4', n: unlocked ? '4' : '🔒', text: unlocked ? 'STARE DOWN' : 'Stare Down (Locked — ask all 3 questions)', act: 'stare', locked: !unlocked, cls: 'stare', used: G.stareUsed[sid] },
-      { key: 'KeyN', n: 'N', text: `Next defendant: ${first(byId(nextSid))} ▸`, act: 'next', sid: nextSid },
+      { key: 'Digit1', n: '1', text: '🕘 Where were you?', act: 'alibi', used: asked.has('alibi') },
+      { key: 'Digit2', n: '2', text: `📷 Know ${first(byId(cs.victim))}?`, act: 'know', used: asked.has('know') },
+      { key: 'Digit3', n: '3', text: '🍽️ Dinner?', act: 'snack', used: asked.has('snack') },
+      { key: 'KeyE', n: 'E', text: '🧾 Show evidence', act: 'present' },
+      { key: 'Digit4', n: unlocked ? '4' : '🔒', text: '👁️ Stare down', act: 'stare', locked: !unlocked, cls: 'stare', used: G.stareUsed[sid] },
+      { key: 'KeyN', n: 'N', text: '➡️ Next suspect', act: 'next', sid: nextSid },
+      { key: 'KeyG', n: 'G', text: '🔨 GUILTY!', act: 'guilty', cls: 'guilty' },
     ];
     const box = $('#opts', this.ui);
     box.innerHTML = '';
     for (const o of this.opts) {
-      const b = h('button', { class: 'opt' + (o.locked ? ' locked' : '') + (o.used ? ' used' : '') + (o.cls ? ' ' + o.cls : '') });
-      b.innerHTML = `<span class="num">${o.n}</span><span>${esc(o.text)}${o.used ? ' ✓' : ''}</span>`;
+      const b = h('button', { class: 'opt' + (o.locked ? ' locked' : '') + (o.used ? ' used' : '') + (o.cls ? ' ' + o.cls : '') + (isTouch ? ' nonum' : '') });
+      b.innerHTML = (isTouch ? '' : `<span class="num">${o.n}</span>`) + `<span>${o.locked && isTouch ? '🔒 ' : ''}${esc(o.text)}${o.used ? ' ✓' : ''}</span>`;
       b.onclick = () => this.pick(o);
       box.append(b);
     }
   },
   async pick(o) {
     if (this.busy || !this.current) return;
-    if (o.locked) { sfx.error(); toast('Ask all 3 questions — or present matching evidence — to unlock the Stare Down!', null, 'LOCKED', 2200); return; }
+    if (o.locked) { sfx.error(); toast('🔒 Ask 1 · 2 · 3 first', null, '', 1800); return; }
+    if (o.act === 'guilty') {
+      const sid = this.current;
+      const ok = await confirmBox('🔨 Guilty?', '', 'GUILTY!', 'Not yet', G.portraits[sid]);
+      if (ok && this.current === sid) UI.onVerdict && UI.onVerdict(sid);
+      return;
+    }
     const sid = this.current, rig = this.rigs[sid], s = byId(sid), cs = G.cs, T = cs.testimony[sid];
     const who = 'DEFENDANT';
     this.busy = true;
@@ -325,6 +331,10 @@ export const Court = {
     rig.setExpression('normal');
     this.busy = false;
     if (this.current === sid) this.showOptions();
+    if (cs.tutorial) {
+      if (o.act === 'stare') tip('🔨 Guilty? or ➡️ Next', 5000);
+      else if (G.asked[sid].size >= 3 && !G.stareUsed[sid]) tip('👁️ Stare down!', 4000);
+    }
     UI.onCourtAction && UI.onCourtAction(o.act, sid);
   },
   zoomTo(z) {
