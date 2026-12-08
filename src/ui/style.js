@@ -267,6 +267,14 @@ h2.h{margin:0 0 10px;font-size:26px}
 .paw-spin{font-size:44px;animation:spin 1.2s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (max-width:760px){#opts{width:auto;left:10px;right:10px;bottom:92px}.opt{font-size:13px}#bpm{top:auto;bottom:250px;width:150px}#goal{font-size:16px;top:12px}#goal .gi{font-size:21px}#tip{font-size:16px;bottom:auto;top:70px}.cf-body{flex-direction:column;overflow:auto}.cf-left{width:100%;flex-direction:row}.cf-prev{width:40%;flex-shrink:0}#casefile{padding:12px}.cf-tab{font-size:12px;letter-spacing:1px;padding:6px}.cf-id{min-width:0}.cf-id .a{font-size:16px}.board{grid-template-columns:1fr}.board .top{grid-column:1}.la-card{width:40vw}#bigmsg{font-size:34px}}
+@media (max-width:600px){
+#goal{top:62px}#tip{top:110px}#toasts{top:160px}
+#plate{left:10px;top:10px;transform:none;text-align:left}
+.court-side{top:62px;right:10px}#c-defs button{width:44px!important;height:44px!important}
+#bpm{top:62px;bottom:auto;left:10px;width:118px}#ui.court #tip{top:auto;bottom:330px}
+#opts{display:grid;grid-template-columns:1fr 1fr;bottom:100px;gap:6px}.opt.guilty{grid-column:1/-1;margin-top:2px}.opt.nonum{padding:9px 10px}
+.cf-left{flex-shrink:0;overflow:visible;flex-wrap:wrap;gap:10px}.cf-left>:nth-child(3){flex-basis:100%}.cf-title{font-size:16px}
+}
 @media (max-height:520px){
 #goal{top:8px;font-size:15px;padding:5px 14px 5px 9px}#goal .gi{font-size:19px}.ev-dots i{width:10px;height:10px}
 .tool{width:52px;height:52px;font-size:23px;border-radius:15px}#tools{left:10px;bottom:12px}#exam-x{bottom:12px;width:56px;height:56px}
