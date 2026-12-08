@@ -72,7 +72,7 @@ all generated at runtime.
 
 Everything for the developer portal is in [`crazygames-upload/`](crazygames-upload/README.md): the game
 zip (a single self-contained `index.html`, no asset files), the landscape (1920×1080) and portrait
-(1080×1920) gameplay videos, and the description and controls texts.
+(1080×1620) gameplay videos, and the description and controls texts.
 
 ```bash
 npm run build:crazygames   # rebuilds crazygames-upload/guilty-paws-crazygames.zip

@@ -4,7 +4,7 @@
 | --- | --- |
 | `guilty-paws-crazygames.zip` | The game. The zip holds a single `index.html` and nothing else: the game code and the character generator are inlined, and there are no asset files (textures, models, music and voices are generated at runtime). Upload this zip as the HTML5 game files. |
 | `gameplay-landscape-1920x1080.mp4` | Landscape gameplay video: 1920×1080 (16:9), 20 s, 30 fps, H.264 MP4, no audio track. |
-| `gameplay-portrait-1080x1920.mp4` | Portrait gameplay video: 1080×1920 (9:16), 20 s, 30 fps, H.264 MP4, no audio track. |
+| `gameplay-portrait-1080x1620.mp4` | Portrait gameplay video: 1080×1620 (2:3), 20 s, 30 fps, H.264 MP4, no audio track. |
 | `description.txt` | Short description, full description, feature list and suggested tags. |
 | `controls.txt` | Controls text for desktop and mobile. |
 
@@ -25,7 +25,8 @@ node tools/serve.mjs dist-crazygames 8082 &
 W=1920 H=1080 DPR=1 node tools/video.cjs /tmp/framesL
 W=540  H=960  DPR=2 node tools/video.cjs /tmp/framesP
 sh tools/encode-video.sh /tmp/framesL crazygames-upload/gameplay-landscape-1920x1080.mp4 1920 1080
-sh tools/encode-video.sh /tmp/framesP crazygames-upload/gameplay-portrait-1080x1920.mp4 1080 1920
+# portrait: the 1080x1920 frames are cropped to their top 1620 rows (2:3)
+CROP=1080:1620:0:0 sh tools/encode-video.sh /tmp/framesP crazygames-upload/gameplay-portrait-1080x1620.mp4 1080 1620
 ```
 
 ## CrazyGames SDK v3 in this build
